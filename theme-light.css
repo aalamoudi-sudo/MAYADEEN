@@ -1,0 +1,1408 @@
+/* ==========================================================================
+   Mayadeen Command Center — Light Mode (final layer)
+   --------------------------------------------------------------------------
+   Loaded LAST, after theme.css and every inline <style> block.
+   Every selector starts with :root[data-theme="light"], so nothing in this
+   file can ever match while the dashboard is in dark mode.
+   ========================================================================== */
+
+/* 1. Design tokens -------------------------------------------------------- */
+:root[data-theme="light"]{
+  color-scheme:light;
+  /* Neutrals */
+  --lm-canvas:#F3F4F9;
+  --lm-surface:#FFFFFF;
+  --lm-surface-2:#F8F8FC;
+  --lm-surface-3:#F0EFF7;
+  --lm-border:#E5E3EE;
+  --lm-border-strong:#D3D0E0;
+  --lm-text:#16123A;
+  --lm-text2:#47445F;
+  --lm-text3:#65627E;
+  /* Brand (matches the Mayadeen logo purple) */
+  --lm-brand:#5B55C7;
+  --lm-brand-hover:#4A44B0;
+  --lm-brand-deep:#211D50;
+  --lm-brand-soft:#EEEDFB;
+  --lm-brand-border:#D9D6F3;
+  --lm-violet:#5B55C7;
+  /* Semantic — all reach WCAG AA (≥4.5:1) on white and on their soft tint */
+  --lm-success:#11795A;--lm-success-soft:#E7F5EF;--lm-success-border:#BFE3D2;
+  --lm-warning:#8F5D07;--lm-warning-soft:#FFF5DD;--lm-warning-border:#EED9A6;
+  --lm-orange:#A94C10;--lm-orange-soft:#FDF0E6;--lm-orange-border:#F3CFB3;
+  --lm-danger:#BE2A40;--lm-danger-soft:#FDECEE;--lm-danger-border:#F4C6CD;
+  --lm-info:#1D61D1;--lm-info-soft:#EAF1FD;--lm-info-border:#C5D9F6;
+  --lm-teal:#08788C;--lm-teal-soft:#E3F4F7;--lm-teal-border:#B5E0E8;
+  /* Elevation */
+  --lm-shadow-sm:0 1px 2px rgba(23,18,58,.05),0 1px 1px rgba(23,18,58,.03);
+  --lm-shadow-md:0 1px 2px rgba(23,18,58,.04),0 8px 22px rgba(23,18,58,.07);
+  --lm-shadow-lg:0 4px 10px rgba(23,18,58,.05),0 22px 48px rgba(23,18,58,.14);
+  --lm-ring:0 0 0 3px rgba(91,85,199,.22);
+
+  /* Re-point every legacy variable the dashboard reads */
+  --bg:var(--lm-canvas);--bg2:var(--lm-surface-2);--panel:var(--lm-surface);--panel2:var(--lm-surface-2);
+  --card:var(--lm-surface);--card2:var(--lm-surface-2);
+  --text:var(--lm-text);--muted:var(--lm-text3);--muted2:var(--lm-text2);
+  --brand:var(--lm-brand);--brand2:#7A64E6;--brand3:var(--lm-brand-deep);
+  --green:var(--lm-success);--yellow:var(--lm-warning);--red:var(--lm-danger);
+  --blue:var(--lm-info);--cyan:var(--lm-teal);--orange:var(--lm-orange);
+  --line:var(--lm-border);
+  --shadow:var(--lm-shadow-md);--glow-brand:var(--lm-shadow-md);--glow-green:var(--lm-shadow-sm);
+  --bg-primary:var(--lm-canvas);--bg-secondary:var(--lm-surface-2);
+  --surface-primary:var(--lm-surface);--surface-secondary:var(--lm-surface-2);
+  --text-primary:var(--lm-text);--text-secondary:var(--lm-text2);--text-tertiary:var(--lm-text3);
+  --border-color:var(--lm-border);--border-strong:var(--lm-border-strong);
+  --brand-primary:var(--lm-brand);--brand-secondary:var(--lm-info);--brand-accent:#7A64E6;--brand-deep:var(--lm-brand-deep);
+  --brand-soft:var(--lm-brand-soft);--brand-border:var(--lm-brand-border);--accent-soft:var(--lm-brand-soft);
+  --hover-bg:#F5F4FB;--active-bg:var(--lm-brand-soft);--focus-ring:rgba(91,85,199,.22);
+  --shadow-color:rgba(23,18,58,.07);--overlay:rgba(255,255,255,.92);
+  --success:var(--lm-success);--success-soft:var(--lm-success-soft);--success-border:var(--lm-success-border);
+  --warning:var(--lm-warning);--warning-soft:var(--lm-warning-soft);--warning-border:var(--lm-warning-border);
+  --danger:var(--lm-danger);--danger-soft:var(--lm-danger-soft);--danger-border:var(--lm-danger-border);
+  --info:var(--lm-info);--info-soft:var(--lm-info-soft);--info-border:var(--lm-info-border);
+  --teal-soft:var(--lm-teal-soft);
+  --text-muted:var(--lm-text2);--table-text:var(--lm-text);--table-header:var(--lm-text2);
+  --card-text:var(--lm-text);--label-text:var(--lm-text2);--placeholder-text:var(--lm-text3);
+  --badge-text:var(--lm-text2);--tab-text:var(--lm-text2);--chart-text:var(--lm-text2);
+  --command-shadow:var(--lm-shadow-sm);--command-shadow-hover:var(--lm-shadow-md);
+}
+
+/* 2. Canvas --------------------------------------------------------------- */
+:root[data-theme="light"] body{background:var(--lm-canvas)!important;color:var(--lm-text)}
+:root[data-theme="light"] body::before,
+:root[data-theme="light"] body::after{background:none!important;opacity:0!important}
+:root[data-theme="light"] :is(.app,.page-area,.main,.content){background:transparent}
+:root[data-theme="light"] ::selection{background:#DCD9F6;color:var(--lm-text)}
+:root[data-theme="light"] ::-webkit-scrollbar-track{background:transparent}
+:root[data-theme="light"] ::-webkit-scrollbar-thumb{background:#CFCCDD;border:2px solid var(--lm-canvas);border-radius:8px}
+:root[data-theme="light"] ::-webkit-scrollbar-thumb:hover{background:#B4B0C8}
+
+/* 3. Shell: sidebar + topbar --------------------------------------------- */
+:root[data-theme="light"] .sidebar{background:var(--lm-surface)!important;border-color:var(--lm-border)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.sidebar-brand,.sidebar-footer){border-color:var(--lm-border)!important}
+:root[data-theme="light"] .sidebar-brand-text strong{color:var(--lm-brand-deep)!important}
+:root[data-theme="light"] .sidebar-brand-text span{color:var(--lm-text3)!important}
+:root[data-theme="light"] .sidebar-section-label{color:var(--lm-text3)!important}
+:root[data-theme="light"] .nav-item{color:var(--lm-text2)!important;background:transparent;border-color:transparent!important}
+:root[data-theme="light"] .nav-item:hover{color:var(--lm-text)!important;background:var(--lm-surface-2)!important;border-color:transparent!important}
+:root[data-theme="light"] .nav-item.active{color:var(--lm-brand)!important;background:var(--lm-brand-soft)!important;border-color:transparent!important;box-shadow:none!important;font-weight:700}
+:root[data-theme="light"] .nav-item.active::before{background:var(--lm-brand)!important;box-shadow:none!important}
+:root[data-theme="light"] .days-card{background:var(--lm-surface-2)!important;border-color:var(--lm-border)!important;box-shadow:none!important;color:var(--lm-text)}
+:root[data-theme="light"] .days-card *{color:inherit}
+:root[data-theme="light"] .days-card .days-num{color:var(--lm-brand)!important}
+
+:root[data-theme="light"] .topbar{background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-color:var(--lm-border)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.topbar-datetime,.user-badge,.topbar-search){background:var(--lm-surface-2)!important;border-color:var(--lm-border)!important;box-shadow:none!important;color:var(--lm-text)!important}
+:root[data-theme="light"] .topbar-datetime .date{color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.topbar-datetime .time,.user-badge span+span,#userRole){color:var(--lm-text3)!important}
+:root[data-theme="light"] .user-avatar{background:var(--lm-brand)!important;color:#fff!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.sidebar-toggle,.mobile-menu-btn){background:var(--lm-surface)!important;border-color:var(--lm-border)!important;color:var(--lm-text2)!important}
+:root[data-theme="light"] :is(.sidebar-toggle,.mobile-menu-btn):hover{background:var(--lm-surface-2)!important;color:var(--lm-text)!important}
+:root[data-theme="light"] .theme-toggle{background:var(--lm-surface)!important;border-color:var(--lm-border)!important;color:var(--lm-brand)!important;box-shadow:var(--lm-shadow-sm)}
+:root[data-theme="light"] .theme-toggle:hover{background:var(--lm-brand-soft)!important;border-color:var(--lm-brand-border)!important}
+
+/* Connection status pill */
+:root[data-theme="light"] .status-badge{box-shadow:none!important}
+:root[data-theme="light"] .status-badge.connected{background:var(--lm-success-soft)!important;border-color:var(--lm-success-border)!important;color:var(--lm-success)!important}
+:root[data-theme="light"] .status-badge.loading{background:var(--lm-warning-soft)!important;border-color:var(--lm-warning-border)!important;color:var(--lm-warning)!important}
+:root[data-theme="light"] .status-badge.error{background:var(--lm-danger-soft)!important;border-color:var(--lm-danger-border)!important;color:var(--lm-danger)!important}
+:root[data-theme="light"] .status-badge *{color:inherit!important}
+:root[data-theme="light"] .status-badge.connected .status-dot{background:var(--lm-success)!important;box-shadow:0 0 0 3px rgba(17,121,90,.15)!important}
+:root[data-theme="light"] .status-badge.loading .status-dot{background:var(--lm-warning)!important;box-shadow:none!important}
+:root[data-theme="light"] .status-badge.error .status-dot{background:var(--lm-danger)!important;box-shadow:none!important}
+
+/* 4. Page header ---------------------------------------------------------- */
+:root[data-theme="light"] .page-header{background:var(--lm-surface)!important;background-image:none!important;border:1px solid var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] .page-header::before,:root[data-theme="light"] .page-header::after{opacity:0!important}
+:root[data-theme="light"] .page-header h1{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--lm-text)!important}
+:root[data-theme="light"] .page-header p{color:var(--lm-text2)!important}
+
+/* 5. Surfaces: cards, panels --------------------------------------------- */
+:root[data-theme="light"] :is(.card,.health-card,.phase-card,.phase-insight-card,.phase-status-banner,.phase-timeline,.exec-meta-card,.exec-alert-card,.schedule-card,.achievements-card,.task-table-card,.dp-card,.dp-fl,.rd-hero,.rd-journey,.inquiry-list-card,.person-card,.war-card,.owner-card,.ops-link-card,.modal-box,.detail-modal-box,.escalation-preview-modal){
+  background:var(--lm-surface)!important;background-image:none!important;border-color:var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important;color:var(--lm-text)}
+:root[data-theme="light"] :is(.card,.health-card,.phase-card,.owner-card,.ops-link-card,.person-card):hover{border-color:var(--lm-border-strong)!important;box-shadow:var(--lm-shadow-md)!important}
+:root[data-theme="light"] :is(.card,.phase-insight-card,.kpi-card)::after{opacity:0!important}
+:root[data-theme="light"] #overview :is(#dailyPulse,.exec-status-bar,.dp-pulse){background:var(--lm-surface)!important;background-image:none!important;border-color:var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] :is(.sec-title h2,.ac-section-title,.dp-h h3,.rd-h3,.section-title,.card-title,.pi-phase-name){color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.sec-title span,.card-subtitle,.dp-note,.dp-h span,.rd-sub){color:var(--lm-text3)!important}
+:root[data-theme="light"] :is(.sec-title h2,.dp-h h3,.rd-h3)::before{background:var(--lm-brand)!important;box-shadow:none!important}
+
+/* Inner tiles sitting on a white card */
+:root[data-theme="light"] :is(.milestone-item,.insight-item,.phase-stat,.an-eff-card,.impact-stat,.commitment-card,.health-summary-box,.esc-level-card,.esc-item-row,.esc-ask-card,.cc-chain-count-card,.ac-item,.urgent-dec,.automation-rule,.audit-item,.control-node,.achievement-item,.workflow-step,.workflow-meta,.alert-chip,.schedule-row,.inquiry-message){
+  background:var(--lm-surface-2)!important;border-color:var(--lm-border)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.milestone-item,.commitment-card,.esc-item-row,.ac-item,.urgent-dec,.achievement-item,.alert-chip,.schedule-row):hover{background:#F3F2FA!important;border-color:var(--lm-border-strong)!important}
+
+/* 6. KPI tiles ------------------------------------------------------------ */
+:root[data-theme="light"] :is(.kpi-card,.risk-kpi,.ac-kpi,.dec-kpi,.ops-snapshot-card){
+  background:var(--lm-surface)!important;background-image:none!important;border:1px solid var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] :is(.kpi-card,.risk-kpi,.ac-kpi,.dec-kpi,.ops-snapshot-card):hover{border-color:var(--lm-border-strong)!important;box-shadow:var(--lm-shadow-md)!important;transform:none!important}
+:root[data-theme="light"] .kpi-card .kpi-value{color:var(--kpi-color,var(--lm-text))!important;background:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important}
+:root[data-theme="light"] .risk-kpi .rk-val{color:var(--rk-color,var(--lm-text))!important;text-shadow:none!important}
+:root[data-theme="light"] :is(.kpi-label,.rk-label,.ac-label,.dk-label){color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.kpi-hint,.rk-hint,.dk-hint,.ops-snapshot-card small){color:var(--lm-text3)!important}
+:root[data-theme="light"] .kpi-card[data-tone="warning"]{background:var(--lm-surface)!important}
+
+/* Overview readiness tiles */
+:root[data-theme="light"] #overview :is(.rd-kpi,.rd-att){background:var(--lm-surface-2)!important;background-image:none!important;border:1px solid var(--lm-border)!important;box-shadow:none!important;color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.rd-kpi,.rd-att):hover{background:var(--lm-surface)!important;border-color:var(--lm-border-strong)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] .rd-kpi span{color:var(--lm-text2)!important}
+:root[data-theme="light"] .rd-kpi b{color:var(--c,var(--lm-text))!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+:root[data-theme="light"] .rd-kpi small{color:var(--lm-text3)!important}
+
+/* Daily pulse metrics */
+:root[data-theme="light"] .dp-m{border-color:var(--lm-border)!important}
+:root[data-theme="light"] .dp-m b{color:var(--c,var(--lm-text))!important}
+:root[data-theme="light"] :is(.dp-m span,.dp-m small){color:var(--lm-text2)!important}
+:root[data-theme="light"] .dp-pending b{opacity:1!important;color:var(--lm-border-strong)!important}
+:root[data-theme="light"] .dp-m-clickable:hover{background:var(--lm-surface-2)!important}
+:root[data-theme="light"] .dp-mom b.up{color:var(--lm-success)!important}
+:root[data-theme="light"] .dp-mom b.down{color:var(--lm-danger)!important}
+:root[data-theme="light"] :is(.dp-hi b){color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.dp-hi b em,.dp-hi span){color:var(--lm-text2)!important}
+:root[data-theme="light"] .dp-ring-c b{background:none!important;-webkit-text-fill-color:var(--lm-text)!important;color:var(--lm-text)!important}
+:root[data-theme="light"] .dp-ring-c span{color:var(--lm-text3)!important}
+:root[data-theme="light"] .dp-mix{border-color:var(--lm-border)!important;background:transparent!important}
+:root[data-theme="light"] .dp-mix-bar{background:var(--lm-surface-3)!important;border:0!important}
+:root[data-theme="light"] :is(.dp-mix-h,.dp-mix-l){color:var(--lm-text2)!important}
+:root[data-theme="light"] :is(.dp-mix-h b,.dp-mix-l b){color:var(--lm-text)!important}
+
+/* Phase journey */
+:root[data-theme="light"] .rd-track{background:transparent!important}
+:root[data-theme="light"] .rd-track:before{background:var(--lm-border)!important}
+:root[data-theme="light"] .rd-track:after{background:linear-gradient(270deg,var(--lm-success),var(--lm-brand))!important}
+:root[data-theme="light"] .rd-node{background:var(--lm-surface)!important;border-color:var(--lm-border-strong)!important;color:var(--lm-text3)!important;box-shadow:none!important}
+:root[data-theme="light"] .rd-st.done .rd-node{background:var(--lm-success-soft)!important;border-color:var(--lm-success)!important;color:var(--lm-success)!important}
+:root[data-theme="light"] .rd-st.cur .rd-node{background:var(--lm-brand)!important;border-color:var(--lm-brand)!important;color:#fff!important;box-shadow:0 0 0 6px var(--lm-brand-soft)!important}
+:root[data-theme="light"] .rd-st b{color:var(--lm-text)!important}
+:root[data-theme="light"] .rd-st.off b{color:var(--lm-text2)!important}
+:root[data-theme="light"] .rd-st.cur b{color:var(--lm-brand)!important}
+:root[data-theme="light"] .rd-st span{color:var(--lm-text3)!important}
+:root[data-theme="light"] .rd-st:hover .rd-node{filter:none!important;border-color:var(--lm-brand)!important}
+:root[data-theme="light"] .rd-stack{background:var(--lm-surface-3)!important}
+
+/* Recent-done timeline */
+:root[data-theme="light"] .rd-timeline:before{background:var(--lm-border)!important}
+:root[data-theme="light"] .rd-timeline .achievement-item{background:transparent!important;border-color:transparent!important}
+:root[data-theme="light"] .rd-timeline .achievement-item:before{background:var(--lm-surface)!important;border-color:var(--lm-success)!important;box-shadow:none!important}
+:root[data-theme="light"] .rd-timeline .achievement-item:first-child:before{background:var(--lm-success)!important;box-shadow:0 0 0 4px var(--lm-success-soft)!important}
+:root[data-theme="light"] :is(.achievement-code,.rd-timeline em){color:var(--lm-brand)!important}
+:root[data-theme="light"] :is(.achievement-title){color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.achievement-date){color:var(--lm-text3)!important}
+
+/* 7. Progress tracks ------------------------------------------------------ */
+:root[data-theme="light"] :is(.progress-bar,.health-bar,.phase-progress,.phase-summary-track,.an-phase-bar-track,.an-velocity-bar-track,.tl-track,.readiness-track,.forecast-track,.workflow-track,.schedule-row-track,.dp-track,.rd-progress){background:var(--lm-surface-3)!important;border-color:transparent!important;box-shadow:none!important}
+
+/* 8. Pills & badges ------------------------------------------------------- */
+:root[data-theme="light"] :is(.pill,.status-pill,.rd-st-tg){background:var(--lm-surface-3)!important;border:1px solid var(--lm-border)!important;color:var(--lm-text2)!important;box-shadow:none!important;opacity:1!important}
+:root[data-theme="light"] :is(.pill.green,.pill.success){background:var(--lm-success-soft)!important;border-color:var(--lm-success-border)!important;color:var(--lm-success)!important}
+:root[data-theme="light"] :is(.pill.yellow,.pill.warning){background:var(--lm-warning-soft)!important;border-color:var(--lm-warning-border)!important;color:var(--lm-warning)!important}
+:root[data-theme="light"] :is(.pill.red,.pill.danger){background:var(--lm-danger-soft)!important;border-color:var(--lm-danger-border)!important;color:var(--lm-danger)!important}
+:root[data-theme="light"] :is(.pill.orange){background:var(--lm-orange-soft)!important;border-color:var(--lm-orange-border)!important;color:var(--lm-orange)!important}
+:root[data-theme="light"] :is(.pill.blue,.pill.info){background:var(--lm-info-soft)!important;border-color:var(--lm-info-border)!important;color:var(--lm-info)!important}
+:root[data-theme="light"] :is(.pill.purple,.pill.violet){background:var(--lm-brand-soft)!important;border-color:var(--lm-brand-border)!important;color:var(--lm-brand)!important}
+:root[data-theme="light"] .pill.cyan{background:var(--lm-teal-soft)!important;border-color:var(--lm-teal-border)!important;color:var(--lm-teal)!important}
+:root[data-theme="light"] .rd-st-tg{background:var(--lm-brand-soft)!important;border-color:var(--lm-brand-border)!important;color:var(--lm-brand)!important}
+
+/* 9. Tables --------------------------------------------------------------- */
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table){background:var(--lm-surface)!important;border-color:var(--lm-border)!important;color:var(--lm-text)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table) :is(thead th,th){background:var(--lm-surface-2)!important;color:var(--lm-text2)!important;border-color:var(--lm-border)!important;box-shadow:inset 0 -1px 0 var(--lm-border)!important;font-weight:700}
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table) td{background:var(--lm-surface)!important;color:var(--lm-text)!important;border-color:var(--lm-border)!important}
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table) tr:nth-child(even) td{background:#FBFBFD!important}
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table) tbody tr:hover td{background:#F5F4FB!important}
+:root[data-theme="light"] :is(.data-table,.task-table,.matrix-table) td :is(small,.muted){color:var(--lm-text3)!important}
+:root[data-theme="light"] #tasks .task-table tbody tr{box-shadow:none!important;background:transparent!important}
+:root[data-theme="light"] :is(.data-table,.task-table) td:first-child b,:root[data-theme="light"] .task-code{color:var(--lm-brand-deep)!important}
+
+/* 10. Forms --------------------------------------------------------------- */
+:root[data-theme="light"] :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]):not([type="range"]){background:var(--lm-surface)!important;color:var(--lm-text)!important;border-color:var(--lm-border-strong)!important;box-shadow:none!important}
+:root[data-theme="light"] .topbar-search input{background:transparent!important;border:0!important}
+:root[data-theme="light"] :is(input,textarea,select):hover{border-color:#B9B5CC!important}
+:root[data-theme="light"] :is(input,textarea,select):focus{border-color:var(--lm-brand)!important;box-shadow:var(--lm-ring)!important;outline:none!important}
+:root[data-theme="light"] :is(input,textarea)::placeholder{color:var(--lm-text3)!important;opacity:1!important}
+:root[data-theme="light"] select option{background:#fff;color:var(--lm-text)}
+:root[data-theme="light"] :is(label,.input-group label,.inquiry-form label){color:var(--lm-text2)}
+:root[data-theme="light"] :is(.filters,.filter-bar,.task-filters,.filters-card){background:var(--lm-surface)!important;border-color:var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+
+/* 11. Buttons ------------------------------------------------------------- */
+:root[data-theme="light"] :is(.login-btn,.primary-btn,.btn-primary,.escalation-submit-btn,.setup-box button){background:var(--lm-brand)!important;background-image:none!important;color:#fff!important;border-color:var(--lm-brand)!important;box-shadow:0 1px 2px rgba(23,18,58,.12)!important}
+:root[data-theme="light"] :is(.login-btn,.primary-btn,.btn-primary,.escalation-submit-btn,.setup-box button):hover{background:var(--lm-brand-hover)!important;border-color:var(--lm-brand-hover)!important;transform:none!important}
+:root[data-theme="light"] :is(.ops-mini-btn,.secondary-btn,.btn-secondary,.modal-close,.drawer-close,.escalation-cancel-btn,#taskTableViewToggle){background:var(--lm-surface)!important;background-image:none!important;color:var(--lm-brand)!important;border:1px solid var(--lm-border-strong)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] :is(.ops-mini-btn,.secondary-btn,.btn-secondary,.modal-close,.drawer-close,.escalation-cancel-btn,#taskTableViewToggle):hover{background:var(--lm-brand-soft)!important;border-color:var(--lm-brand-border)!important;color:var(--lm-brand-hover)!important}
+:root[data-theme="light"] :is(.escalate-btn,.danger-btn,.btn-danger){background:var(--lm-danger-soft)!important;color:var(--lm-danger)!important;border-color:var(--lm-danger-border)!important}
+:root[data-theme="light"] :is(.escalate-btn,.danger-btn,.btn-danger):hover{background:var(--lm-danger)!important;color:#fff!important;border-color:var(--lm-danger)!important}
+:root[data-theme="light"] :is(button,[role="button"],a,.nav-item):focus-visible{outline:2px solid var(--lm-brand)!important;outline-offset:2px!important}
+:root[data-theme="light"] button:disabled{opacity:.55!important;cursor:not-allowed}
+
+/* Segmented chips / tabs */
+:root[data-theme="light"] :is(.task-quick-filter,.task-date-chip,.inquiry-tabs button,.phase-stage,.tab,[role="tab"]){background:var(--lm-surface)!important;border-color:var(--lm-border)!important;color:var(--lm-text2)!important;box-shadow:none!important}
+:root[data-theme="light"] :is(.task-quick-filter,.task-date-chip,.inquiry-tabs button,.phase-stage,.tab,[role="tab"]):hover{background:var(--lm-surface-2)!important;color:var(--lm-text)!important}
+:root[data-theme="light"] :is(.task-quick-filter.active,.task-date-chip.active,.inquiry-tabs button.active,.phase-stage.is-selected,.tab.active,[role="tab"][aria-selected="true"]){background:var(--lm-brand-soft)!important;border-color:var(--lm-brand-border)!important;color:var(--lm-brand)!important}
+:root[data-theme="light"] :is(.task-quick-filter,.task-date-chip) :is(b,span,em,i){color:inherit!important}
+
+/* 12. Phases page --------------------------------------------------------- */
+:root[data-theme="light"] #phases :is(.phase-stages,.phase-stage-bar,.phase-stepper){background:var(--lm-surface)!important;border-color:var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] #phases .phase-stage.is-selected,
+:root[data-theme="light"] #phases .phase-stage.is-current{background:var(--lm-brand-soft)!important;color:var(--lm-brand)!important;border-color:transparent!important;box-shadow:inset 0 -2px 0 var(--lm-brand)!important}
+:root[data-theme="light"] #phases :is(.executive-phase,.phase-card){background:var(--lm-surface)!important;border-color:var(--lm-border)!important}
+:root[data-theme="light"] #phases :is(.executive-phase.is-current,.phase-card.is-current,.executive-phase.current){background:var(--lm-surface)!important;border-color:var(--lm-brand)!important;box-shadow:0 0 0 3px var(--lm-brand-soft),var(--lm-shadow-md)!important}
+
+/* 13. Overlays ------------------------------------------------------------ */
+:root[data-theme="light"] :is(.modal,.drawer,.modal-overlay,.modal-backdrop){background:rgba(22,18,58,.34)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+:root[data-theme="light"] :is(.modal-box,.detail-modal-box,.modal-content,.escalation-preview-modal,.drawer-panel){box-shadow:var(--lm-shadow-lg)!important;border-color:var(--lm-border)!important}
+:root[data-theme="light"] :is(.tooltip,.chartjs-tooltip,[role="tooltip"],.task-tooltip){background:var(--lm-brand-deep)!important;color:#fff!important;border-color:var(--lm-brand-deep)!important;box-shadow:var(--lm-shadow-lg)!important}
+:root[data-theme="light"] .app-toast{background:var(--lm-brand-deep)!important;color:#fff!important;border-color:var(--lm-brand-deep)!important}
+
+/* 14. Login --------------------------------------------------------------- */
+:root[data-theme="light"] .login{background:radial-gradient(60% 50% at 50% 0%,#E9E7FA 0%,rgba(233,231,250,0) 70%),var(--lm-canvas)!important}
+:root[data-theme="light"] .login::before,:root[data-theme="light"] .login::after{opacity:.5}
+:root[data-theme="light"] .login-card{background:var(--lm-surface)!important;border:1px solid var(--lm-border)!important;box-shadow:var(--lm-shadow-lg)!important}
+:root[data-theme="light"] .login-card::before{opacity:0!important}
+:root[data-theme="light"] :is(.login h1,.login-brand-text h2,.login-brand-text strong){color:var(--lm-brand-deep)!important}
+:root[data-theme="light"] :is(.login-sub,.login-brand-text p,.login-brand-text span){color:var(--lm-text2)!important}
+:root[data-theme="light"] .login-transition{background:var(--lm-canvas)!important}
+:root[data-theme="light"] .command-status{color:var(--lm-text2)!important}
+:root[data-theme="light"] .command-progress{background:var(--lm-surface-3)!important}
+:root[data-theme="light"] .command-progress span{background:var(--lm-brand)!important}
+
+/* 15. Inline dark-only surfaces generated by JS --------------------------- */
+:root[data-theme="light"] [style*="solid rgba(255,255,255"],
+:root[data-theme="light"] [style*="solid rgba(255, 255, 255"]{border-color:var(--lm-border)!important}
+:root[data-theme="light"] [style*="background:rgba(255,255,255,.0"],
+:root[data-theme="light"] [style*="background:rgba(255,255,255,0.0"],
+:root[data-theme="light"] [style*="background: rgba(255,255,255,.0"]{background:var(--lm-surface-2)!important}
+:root[data-theme="light"] :is(.note,.hint,.setup-note){color:var(--lm-text2)!important}
+
+/* 16. Print stays light & clean ------------------------------------------- */
+@media print{
+  :root[data-theme="light"] :is(.card,.kpi-card,.page-header){box-shadow:none!important}
+}
+
+/* 17. Dashboard stylesheet colour remap (generated) ------------------------
+   The dashboards hard-code dark-mode neon/pale text colours in their own CSS.
+   Each such rule gets a light-scoped twin that points at the AA-safe tokens. */
+:root[data-theme="light"] .login-error{color:var(--lm-danger)}
+:root[data-theme="light"] .status-badge.error{color:var(--lm-danger)}
+:root[data-theme="light"] .pill.red{color:var(--lm-danger)}
+:root[data-theme="light"] .escalation-preview-error{color:var(--lm-danger)}
+:root[data-theme="light"] .urgent-dec-num{color:var(--lm-danger)}
+:root[data-theme="light"] .commitment-due.overdue{color:var(--lm-danger)}
+:root[data-theme="light"] .escalate-btn{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-status-badge.is-delayed{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-health.is-delayed{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-card-metric.is-late.has-late b{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-card-metric.is-late.has-late .phase-card-metric-icon{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-executive-line.is-delayed b{color:var(--lm-danger)}
+:root[data-theme="light"] #phases .phase-quick-fact.has-late b{color:var(--lm-danger)}
+:root[data-theme="light"] .dp-m i.down{color:var(--lm-danger)}
+:root[data-theme="light"] .dp-mom b.down{color:var(--lm-danger)}
+:root[data-theme="light"] .status-badge.connected{color:var(--lm-success)}
+:root[data-theme="light"] .pill.green{color:var(--lm-success)}
+:root[data-theme="light"] .workflow-step.done .num{color:var(--lm-success)}
+:root[data-theme="light"] #phases .phase-stage.is-complete .phase-stage-node{color:var(--lm-success)}
+:root[data-theme="light"] #phases .phase-status-badge.is-complete{color:var(--lm-success)}
+:root[data-theme="light"] #phases .phase-executive-line.is-ready b{color:var(--lm-success)}
+:root[data-theme="light"] .rd-st.done .rd-node{color:var(--lm-success)}
+:root[data-theme="light"] .dp-m i.up{color:var(--lm-success)}
+:root[data-theme="light"] .dp-mom b.up{color:var(--lm-success)}
+:root[data-theme="light"] .dp-day.done i{color:var(--lm-success)}
+:root[data-theme="light"] .war-clock{color:var(--lm-teal)}
+:root[data-theme="light"] .esb-sync b{color:var(--lm-text)}
+:root[data-theme="light"] .nav-item:hover{color:var(--lm-text)}
+:root[data-theme="light"] .nav-item.active{color:var(--lm-text)}
+:root[data-theme="light"] .user-badge{color:var(--lm-text)}
+:root[data-theme="light"] .kpi-label{color:var(--lm-text)}
+:root[data-theme="light"] .sec-title h2{color:var(--lm-text)}
+:root[data-theme="light"] .chart-center-label .big{color:var(--lm-text)}
+:root[data-theme="light"] .legend-pct{color:var(--lm-text)}
+:root[data-theme="light"] .phase-progress-summary-date b{color:var(--lm-text)}
+:root[data-theme="light"] .current-phase-completion-title{color:var(--lm-text)}
+:root[data-theme="light"] .current-phase-count b{color:var(--lm-text)}
+:root[data-theme="light"] .milestone-info b{color:var(--lm-text)}
+:root[data-theme="light"] .dh-label{color:var(--lm-text)}
+:root[data-theme="light"] .insight-text b{color:var(--lm-text)}
+:root[data-theme="light"] .owner-count{color:var(--lm-text)}
+:root[data-theme="light"] .data-table td{color:var(--lm-text)}
+:root[data-theme="light"] .daily-completion-title{color:var(--lm-text)}
+:root[data-theme="light"] .daily-completion-name{color:var(--lm-text)}
+:root[data-theme="light"] .modal-close{color:var(--lm-text)}
+:root[data-theme="light"] .escalation-preview-modal h2{color:var(--lm-text)}
+:root[data-theme="light"] .escalation-preview-cell b{color:var(--lm-text)}
+:root[data-theme="light"] .escalation-preview-form label{color:var(--lm-text)}
+:root[data-theme="light"] .escalation-cancel-btn{color:var(--lm-text)}
+:root[data-theme="light"] .detail-grid b{color:var(--lm-text)}
+:root[data-theme="light"] .exec-meta-item b{color:var(--lm-text)}
+:root[data-theme="light"] .schedule-stat b{color:var(--lm-text)}
+:root[data-theme="light"] .legend-num{color:var(--lm-text)}
+:root[data-theme="light"] .schedule-row-label{color:var(--lm-text)}
+:root[data-theme="light"] .countdown-details span{color:var(--lm-text)}
+:root[data-theme="light"] .owner-card b{color:var(--lm-text)}
+:root[data-theme="light"] .readiness-item-label{color:var(--lm-text)}
+:root[data-theme="light"] .forecast-val{color:var(--lm-text)}
+:root[data-theme="light"] .risk-kpi .rk-label{color:var(--lm-text)}
+:root[data-theme="light"] .dec-kpi .dk-label{color:var(--lm-text)}
+:root[data-theme="light"] .commitment-main b{color:var(--lm-text)}
+:root[data-theme="light"] .health-summary-box p{color:var(--lm-text)}
+:root[data-theme="light"] .health-reason-row small{color:var(--lm-text)}
+:root[data-theme="light"] .esc-item-main b{color:var(--lm-text)}
+:root[data-theme="light"] .esc-ask-card b{color:var(--lm-text)}
+:root[data-theme="light"] .esc-report-row b{color:var(--lm-text)}
+:root[data-theme="light"] .ac-section-title{color:var(--lm-text)}
+:root[data-theme="light"] .ac-content b{color:var(--lm-text)}
+:root[data-theme="light"] .ac-kpi .ac-label{color:var(--lm-text)}
+:root[data-theme="light"] .pi-phase-name{color:var(--lm-text)}
+:root[data-theme="light"] .pi-row-val{color:var(--lm-text)}
+:root[data-theme="light"] .psb-item b{color:var(--lm-text)}
+:root[data-theme="light"] .phase-timeline-label{color:var(--lm-text)}
+:root[data-theme="light"] .phase-projection-footer b{color:var(--lm-text)}
+:root[data-theme="light"] .an-delay-val{color:var(--lm-text)}
+:root[data-theme="light"] .an-summary-body{color:var(--lm-text)}
+:root[data-theme="light"] .phase-progress-head b{color:var(--lm-text)}
+:root[data-theme="light"] .phase-metrics b{color:var(--lm-text)}
+:root[data-theme="light"] .phase-summary-name b{color:var(--lm-text)}
+:root[data-theme="light"] .phase-summary-pct{color:var(--lm-text)}
+:root[data-theme="light"] .ops-snapshot-card span{color:var(--lm-text)}
+:root[data-theme="light"] .workflow-step b{color:var(--lm-text)}
+:root[data-theme="light"] .workflow-meta b{color:var(--lm-text)}
+:root[data-theme="light"] .ops-link-card b{color:var(--lm-text)}
+:root[data-theme="light"] .audit-item b{color:var(--lm-text)}
+:root[data-theme="light"] .automation-rule b{color:var(--lm-text)}
+:root[data-theme="light"] .ownership-cell b{color:var(--lm-text)}
+:root[data-theme="light"] .person-card h3{color:var(--lm-text)}
+:root[data-theme="light"] .person-metrics b{color:var(--lm-text)}
+:root[data-theme="light"] .control-node b{color:var(--lm-text)}
+:root[data-theme="light"] .daily-brief-box{color:var(--lm-text)}
+:root[data-theme="light"] .war-room{color:var(--lm-text)}
+:root[data-theme="light"] .war-card h2{color:var(--lm-text)}
+:root[data-theme="light"] .matrix-table td{color:var(--lm-text)}
+:root[data-theme="light"] #phases .phase-executive-item b{color:var(--lm-text)}
+:root[data-theme="light"] #phases .phase-card-head h2{color:var(--lm-text)}
+:root[data-theme="light"] .rd-st b{color:var(--lm-text)}
+:root[data-theme="light"] .dp-spark em{color:var(--lm-text)}
+:root[data-theme="light"] .dp-first b{color:var(--lm-text)}
+:root[data-theme="light"] .dp-ti-t b{color:var(--lm-text)}
+:root[data-theme="light"] .dp-mix-h b{color:var(--lm-text)}
+:root[data-theme="light"] .dp-mix-l b{color:var(--lm-text)}
+:root[data-theme="light"] .daily-completion-subtitle{color:var(--lm-text2)}
+:root[data-theme="light"] .daily-completion-empty{color:var(--lm-text2)}
+:root[data-theme="light"] .executive-phase.phase-not-started h3{color:var(--lm-text2)}
+:root[data-theme="light"] .executive-phase.phase-not-started .phase-progress-head b{color:var(--lm-text2)}
+:root[data-theme="light"] .executive-phase.phase-not-started .phase-order{color:var(--lm-text2)}
+:root[data-theme="light"] .executive-phase h3{color:var(--lm-text2)}
+:root[data-theme="light"] .login-sub{color:var(--lm-text2)}
+:root[data-theme="light"] .input-group label{color:var(--lm-text2)}
+:root[data-theme="light"] .page-header p{color:var(--lm-text2)}
+:root[data-theme="light"] .data-table th{color:var(--lm-text2)}
+:root[data-theme="light"] #tasks .task-table-card::before{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-executive-item small{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-status-badge{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-percent small{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-card-metric-icon{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-card-metric small{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-executive-line{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-executive-line.is-pending b{color:var(--lm-text2)}
+:root[data-theme="light"] #phases .phase-quick-fact span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-sub{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-leg span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-gauge-c span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-gauge-c small{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-jh span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-node{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-st span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-st.off b{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-kpi span{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-kpi small{color:var(--lm-text2)}
+:root[data-theme="light"] .rd-att-t span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-hi b em{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-hi span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-m span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-h span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-ring-c span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-split span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-wk span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-day i{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-day span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-m small{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-ti-t span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-ti-d{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-mix-h{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-mix-l{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-note{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-mom{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-t small{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-big span{color:var(--lm-text2)}
+:root[data-theme="light"] .dp-empty{color:var(--lm-text2)}
+:root[data-theme="light"] #tasks .task-table-toolbar{color:var(--lm-text2)}
+:root[data-theme="light"] .milestone-empty{color:var(--lm-text2)!important}
+:root[data-theme="light"] .data-table td[colspan]{color:var(--lm-text2)!important}
+:root[data-theme="light"] .login-brand-text h2{color:var(--lm-violet)}
+:root[data-theme="light"] .sidebar-brand-text strong{color:var(--lm-violet)}
+:root[data-theme="light"] .days-card .days-num{color:var(--lm-violet)}
+:root[data-theme="light"] .topbar-datetime .date{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-progress-summary-pct{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-progress-link:hover{color:var(--lm-violet)}
+:root[data-theme="light"] .current-phase-completion-pct{color:var(--lm-violet)}
+:root[data-theme="light"] .milestone-date .day{color:var(--lm-violet)}
+:root[data-theme="light"] .pill.purple{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-stat b{color:var(--lm-violet)}
+:root[data-theme="light"] .note{color:var(--lm-violet)}
+:root[data-theme="light"] .daily-completion-count{color:var(--lm-violet)}
+:root[data-theme="light"] .daily-completion-code{color:var(--lm-violet)}
+:root[data-theme="light"] .esc-ask-badge{color:var(--lm-violet)}
+:root[data-theme="light"] .esc-report-box .esc-report-head{color:var(--lm-violet)}
+:root[data-theme="light"] .impact-stat b{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-timeline-step.tl-current .phase-timeline-label{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-timeline-now{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-projection-footer{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-order{color:var(--lm-violet)}
+:root[data-theme="light"] .workflow-step .num{color:var(--lm-violet)}
+:root[data-theme="light"] .ops-mini-btn{color:var(--lm-violet)}
+:root[data-theme="light"] #tasks .task-table .task-col-code{color:var(--lm-violet)}
+:root[data-theme="light"] #phases .phase-stage.is-current .phase-stage-node{color:var(--lm-violet)}
+:root[data-theme="light"] #phases .phase-status-badge.is-current{color:var(--lm-violet)}
+:root[data-theme="light"] #phases .phase-executive-line.is-current b{color:var(--lm-violet)}
+:root[data-theme="light"] .inquiry-summary b{color:var(--lm-violet)}
+:root[data-theme="light"] .pill.hold{color:var(--lm-violet)}
+:root[data-theme="light"] .hold-dash:hover{color:var(--lm-violet)}
+:root[data-theme="light"] .hold-dash:focus{color:var(--lm-violet)}
+:root[data-theme="light"] .phase-card-metric.is-hold b{color:var(--lm-violet)}
+:root[data-theme="light"] .rd-st.cur b{color:var(--lm-violet)}
+:root[data-theme="light"] .rd-kpi small em{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-first span{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-day.today i{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-day.today span{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-ti-t b em{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-k{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-more{color:var(--lm-violet)}
+:root[data-theme="light"] #tasks .task-table-toolbar button{color:var(--lm-violet)}
+:root[data-theme="light"] .dp-track{color:var(--lm-violet)!important}
+:root[data-theme="light"] .esb-decision-text{color:var(--lm-warning)}
+:root[data-theme="light"] .status-badge.loading{color:var(--lm-warning)}
+:root[data-theme="light"] .pill.yellow{color:var(--lm-warning)}
+:root[data-theme="light"] .workflow-step.active .num{color:var(--lm-warning)}
+:root[data-theme="light"] .dp-big b{color:var(--lm-warning)}
+
+/* 18. Runtime colour remap (generated) -------------------------------------
+   Colours injected inline by JavaScript (color:#10e87a, --kpi-color, --rk-color ...). */
+:root[data-theme="light"] [style^="color:#10e87a" i],
+:root[data-theme="light"] [style*=";color:#10e87a" i],
+:root[data-theme="light"] [style*="; color:#10e87a" i],
+:root[data-theme="light"] [style^="color: #10e87a" i],
+:root[data-theme="light"] [style*=";color: #10e87a" i],
+:root[data-theme="light"] [style^="color:#4ade80" i],
+:root[data-theme="light"] [style*=";color:#4ade80" i],
+:root[data-theme="light"] [style*="; color:#4ade80" i],
+:root[data-theme="light"] [style^="color: #4ade80" i],
+:root[data-theme="light"] [style*=";color: #4ade80" i],
+:root[data-theme="light"] [style^="color:#34d399" i],
+:root[data-theme="light"] [style*=";color:#34d399" i],
+:root[data-theme="light"] [style*="; color:#34d399" i],
+:root[data-theme="light"] [style^="color: #34d399" i],
+:root[data-theme="light"] [style*=";color: #34d399" i],
+:root[data-theme="light"] [style^="color:#22c55e" i],
+:root[data-theme="light"] [style*=";color:#22c55e" i],
+:root[data-theme="light"] [style*="; color:#22c55e" i],
+:root[data-theme="light"] [style^="color: #22c55e" i],
+:root[data-theme="light"] [style*=";color: #22c55e" i],
+:root[data-theme="light"] [style^="color:#4fffb0" i],
+:root[data-theme="light"] [style*=";color:#4fffb0" i],
+:root[data-theme="light"] [style*="; color:#4fffb0" i],
+:root[data-theme="light"] [style^="color: #4fffb0" i],
+:root[data-theme="light"] [style*=";color: #4fffb0" i],
+:root[data-theme="light"] [style^="color:#72e7aa" i],
+:root[data-theme="light"] [style*=";color:#72e7aa" i],
+:root[data-theme="light"] [style*="; color:#72e7aa" i],
+:root[data-theme="light"] [style^="color: #72e7aa" i],
+:root[data-theme="light"] [style*=";color: #72e7aa" i],
+:root[data-theme="light"] [style^="color:#10b981" i],
+:root[data-theme="light"] [style*=";color:#10b981" i],
+:root[data-theme="light"] [style*="; color:#10b981" i],
+:root[data-theme="light"] [style^="color: #10b981" i],
+:root[data-theme="light"] [style*=";color: #10b981" i],
+:root[data-theme="light"] [style^="color:#34b27b" i],
+:root[data-theme="light"] [style*=";color:#34b27b" i],
+:root[data-theme="light"] [style*="; color:#34b27b" i],
+:root[data-theme="light"] [style^="color: #34b27b" i],
+:root[data-theme="light"] [style*=";color: #34b27b" i]{color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--c:#10e87a" i],
+:root[data-theme="light"] [style*="--c:#4ade80" i],
+:root[data-theme="light"] [style*="--c:#34d399" i],
+:root[data-theme="light"] [style*="--c:#22c55e" i],
+:root[data-theme="light"] [style*="--c:#4fffb0" i],
+:root[data-theme="light"] [style*="--c:#72e7aa" i],
+:root[data-theme="light"] [style*="--c:#10b981" i],
+:root[data-theme="light"] [style*="--c:#34b27b" i],
+:root[data-theme="light"] [style*="--c: #10e87a" i],
+:root[data-theme="light"] [style*="--c: #4ade80" i],
+:root[data-theme="light"] [style*="--c: #34d399" i],
+:root[data-theme="light"] [style*="--c: #22c55e" i],
+:root[data-theme="light"] [style*="--c: #4fffb0" i],
+:root[data-theme="light"] [style*="--c: #72e7aa" i],
+:root[data-theme="light"] [style*="--c: #10b981" i],
+:root[data-theme="light"] [style*="--c: #34b27b" i]{--c:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--kpi-color:#10e87a" i],
+:root[data-theme="light"] [style*="--kpi-color:#4ade80" i],
+:root[data-theme="light"] [style*="--kpi-color:#34d399" i],
+:root[data-theme="light"] [style*="--kpi-color:#22c55e" i],
+:root[data-theme="light"] [style*="--kpi-color:#4fffb0" i],
+:root[data-theme="light"] [style*="--kpi-color:#72e7aa" i],
+:root[data-theme="light"] [style*="--kpi-color:#10b981" i],
+:root[data-theme="light"] [style*="--kpi-color:#34b27b" i],
+:root[data-theme="light"] [style*="--kpi-color: #10e87a" i],
+:root[data-theme="light"] [style*="--kpi-color: #4ade80" i],
+:root[data-theme="light"] [style*="--kpi-color: #34d399" i],
+:root[data-theme="light"] [style*="--kpi-color: #22c55e" i],
+:root[data-theme="light"] [style*="--kpi-color: #4fffb0" i],
+:root[data-theme="light"] [style*="--kpi-color: #72e7aa" i],
+:root[data-theme="light"] [style*="--kpi-color: #10b981" i],
+:root[data-theme="light"] [style*="--kpi-color: #34b27b" i]{--kpi-color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--rk-color:#10e87a" i],
+:root[data-theme="light"] [style*="--rk-color:#4ade80" i],
+:root[data-theme="light"] [style*="--rk-color:#34d399" i],
+:root[data-theme="light"] [style*="--rk-color:#22c55e" i],
+:root[data-theme="light"] [style*="--rk-color:#4fffb0" i],
+:root[data-theme="light"] [style*="--rk-color:#72e7aa" i],
+:root[data-theme="light"] [style*="--rk-color:#10b981" i],
+:root[data-theme="light"] [style*="--rk-color:#34b27b" i],
+:root[data-theme="light"] [style*="--rk-color: #10e87a" i],
+:root[data-theme="light"] [style*="--rk-color: #4ade80" i],
+:root[data-theme="light"] [style*="--rk-color: #34d399" i],
+:root[data-theme="light"] [style*="--rk-color: #22c55e" i],
+:root[data-theme="light"] [style*="--rk-color: #4fffb0" i],
+:root[data-theme="light"] [style*="--rk-color: #72e7aa" i],
+:root[data-theme="light"] [style*="--rk-color: #10b981" i],
+:root[data-theme="light"] [style*="--rk-color: #34b27b" i]{--rk-color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--dk-color:#10e87a" i],
+:root[data-theme="light"] [style*="--dk-color:#4ade80" i],
+:root[data-theme="light"] [style*="--dk-color:#34d399" i],
+:root[data-theme="light"] [style*="--dk-color:#22c55e" i],
+:root[data-theme="light"] [style*="--dk-color:#4fffb0" i],
+:root[data-theme="light"] [style*="--dk-color:#72e7aa" i],
+:root[data-theme="light"] [style*="--dk-color:#10b981" i],
+:root[data-theme="light"] [style*="--dk-color:#34b27b" i],
+:root[data-theme="light"] [style*="--dk-color: #10e87a" i],
+:root[data-theme="light"] [style*="--dk-color: #4ade80" i],
+:root[data-theme="light"] [style*="--dk-color: #34d399" i],
+:root[data-theme="light"] [style*="--dk-color: #22c55e" i],
+:root[data-theme="light"] [style*="--dk-color: #4fffb0" i],
+:root[data-theme="light"] [style*="--dk-color: #72e7aa" i],
+:root[data-theme="light"] [style*="--dk-color: #10b981" i],
+:root[data-theme="light"] [style*="--dk-color: #34b27b" i]{--dk-color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--ops-color:#10e87a" i],
+:root[data-theme="light"] [style*="--ops-color:#4ade80" i],
+:root[data-theme="light"] [style*="--ops-color:#34d399" i],
+:root[data-theme="light"] [style*="--ops-color:#22c55e" i],
+:root[data-theme="light"] [style*="--ops-color:#4fffb0" i],
+:root[data-theme="light"] [style*="--ops-color:#72e7aa" i],
+:root[data-theme="light"] [style*="--ops-color:#10b981" i],
+:root[data-theme="light"] [style*="--ops-color:#34b27b" i],
+:root[data-theme="light"] [style*="--ops-color: #10e87a" i],
+:root[data-theme="light"] [style*="--ops-color: #4ade80" i],
+:root[data-theme="light"] [style*="--ops-color: #34d399" i],
+:root[data-theme="light"] [style*="--ops-color: #22c55e" i],
+:root[data-theme="light"] [style*="--ops-color: #4fffb0" i],
+:root[data-theme="light"] [style*="--ops-color: #72e7aa" i],
+:root[data-theme="light"] [style*="--ops-color: #10b981" i],
+:root[data-theme="light"] [style*="--ops-color: #34b27b" i]{--ops-color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--fill-color:#10e87a" i],
+:root[data-theme="light"] [style*="--fill-color:#4ade80" i],
+:root[data-theme="light"] [style*="--fill-color:#34d399" i],
+:root[data-theme="light"] [style*="--fill-color:#22c55e" i],
+:root[data-theme="light"] [style*="--fill-color:#4fffb0" i],
+:root[data-theme="light"] [style*="--fill-color:#72e7aa" i],
+:root[data-theme="light"] [style*="--fill-color:#10b981" i],
+:root[data-theme="light"] [style*="--fill-color:#34b27b" i],
+:root[data-theme="light"] [style*="--fill-color: #10e87a" i],
+:root[data-theme="light"] [style*="--fill-color: #4ade80" i],
+:root[data-theme="light"] [style*="--fill-color: #34d399" i],
+:root[data-theme="light"] [style*="--fill-color: #22c55e" i],
+:root[data-theme="light"] [style*="--fill-color: #4fffb0" i],
+:root[data-theme="light"] [style*="--fill-color: #72e7aa" i],
+:root[data-theme="light"] [style*="--fill-color: #10b981" i],
+:root[data-theme="light"] [style*="--fill-color: #34b27b" i]{--fill-color:var(--lm-success)!important}
+:root[data-theme="light"] [style*="--tone:#10e87a" i],
+:root[data-theme="light"] [style*="--tone:#4ade80" i],
+:root[data-theme="light"] [style*="--tone:#34d399" i],
+:root[data-theme="light"] [style*="--tone:#22c55e" i],
+:root[data-theme="light"] [style*="--tone:#4fffb0" i],
+:root[data-theme="light"] [style*="--tone:#72e7aa" i],
+:root[data-theme="light"] [style*="--tone:#10b981" i],
+:root[data-theme="light"] [style*="--tone:#34b27b" i],
+:root[data-theme="light"] [style*="--tone: #10e87a" i],
+:root[data-theme="light"] [style*="--tone: #4ade80" i],
+:root[data-theme="light"] [style*="--tone: #34d399" i],
+:root[data-theme="light"] [style*="--tone: #22c55e" i],
+:root[data-theme="light"] [style*="--tone: #4fffb0" i],
+:root[data-theme="light"] [style*="--tone: #72e7aa" i],
+:root[data-theme="light"] [style*="--tone: #10b981" i],
+:root[data-theme="light"] [style*="--tone: #34b27b" i]{--tone:var(--lm-success)!important}
+:root[data-theme="light"] [style^="color:#f5b800" i],
+:root[data-theme="light"] [style*=";color:#f5b800" i],
+:root[data-theme="light"] [style*="; color:#f5b800" i],
+:root[data-theme="light"] [style^="color: #f5b800" i],
+:root[data-theme="light"] [style*=";color: #f5b800" i],
+:root[data-theme="light"] [style^="color:#fbbf24" i],
+:root[data-theme="light"] [style*=";color:#fbbf24" i],
+:root[data-theme="light"] [style*="; color:#fbbf24" i],
+:root[data-theme="light"] [style^="color: #fbbf24" i],
+:root[data-theme="light"] [style*=";color: #fbbf24" i],
+:root[data-theme="light"] [style^="color:#f59e0b" i],
+:root[data-theme="light"] [style*=";color:#f59e0b" i],
+:root[data-theme="light"] [style*="; color:#f59e0b" i],
+:root[data-theme="light"] [style^="color: #f59e0b" i],
+:root[data-theme="light"] [style*=";color: #f59e0b" i],
+:root[data-theme="light"] [style^="color:#ffd166" i],
+:root[data-theme="light"] [style*=";color:#ffd166" i],
+:root[data-theme="light"] [style*="; color:#ffd166" i],
+:root[data-theme="light"] [style^="color: #ffd166" i],
+:root[data-theme="light"] [style*=";color: #ffd166" i],
+:root[data-theme="light"] [style^="color:#eab308" i],
+:root[data-theme="light"] [style*=";color:#eab308" i],
+:root[data-theme="light"] [style*="; color:#eab308" i],
+:root[data-theme="light"] [style^="color: #eab308" i],
+:root[data-theme="light"] [style*=";color: #eab308" i]{color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--c:#f5b800" i],
+:root[data-theme="light"] [style*="--c:#fbbf24" i],
+:root[data-theme="light"] [style*="--c:#f59e0b" i],
+:root[data-theme="light"] [style*="--c:#ffd166" i],
+:root[data-theme="light"] [style*="--c:#eab308" i],
+:root[data-theme="light"] [style*="--c: #f5b800" i],
+:root[data-theme="light"] [style*="--c: #fbbf24" i],
+:root[data-theme="light"] [style*="--c: #f59e0b" i],
+:root[data-theme="light"] [style*="--c: #ffd166" i],
+:root[data-theme="light"] [style*="--c: #eab308" i]{--c:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--kpi-color:#f5b800" i],
+:root[data-theme="light"] [style*="--kpi-color:#fbbf24" i],
+:root[data-theme="light"] [style*="--kpi-color:#f59e0b" i],
+:root[data-theme="light"] [style*="--kpi-color:#ffd166" i],
+:root[data-theme="light"] [style*="--kpi-color:#eab308" i],
+:root[data-theme="light"] [style*="--kpi-color: #f5b800" i],
+:root[data-theme="light"] [style*="--kpi-color: #fbbf24" i],
+:root[data-theme="light"] [style*="--kpi-color: #f59e0b" i],
+:root[data-theme="light"] [style*="--kpi-color: #ffd166" i],
+:root[data-theme="light"] [style*="--kpi-color: #eab308" i]{--kpi-color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--rk-color:#f5b800" i],
+:root[data-theme="light"] [style*="--rk-color:#fbbf24" i],
+:root[data-theme="light"] [style*="--rk-color:#f59e0b" i],
+:root[data-theme="light"] [style*="--rk-color:#ffd166" i],
+:root[data-theme="light"] [style*="--rk-color:#eab308" i],
+:root[data-theme="light"] [style*="--rk-color: #f5b800" i],
+:root[data-theme="light"] [style*="--rk-color: #fbbf24" i],
+:root[data-theme="light"] [style*="--rk-color: #f59e0b" i],
+:root[data-theme="light"] [style*="--rk-color: #ffd166" i],
+:root[data-theme="light"] [style*="--rk-color: #eab308" i]{--rk-color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--dk-color:#f5b800" i],
+:root[data-theme="light"] [style*="--dk-color:#fbbf24" i],
+:root[data-theme="light"] [style*="--dk-color:#f59e0b" i],
+:root[data-theme="light"] [style*="--dk-color:#ffd166" i],
+:root[data-theme="light"] [style*="--dk-color:#eab308" i],
+:root[data-theme="light"] [style*="--dk-color: #f5b800" i],
+:root[data-theme="light"] [style*="--dk-color: #fbbf24" i],
+:root[data-theme="light"] [style*="--dk-color: #f59e0b" i],
+:root[data-theme="light"] [style*="--dk-color: #ffd166" i],
+:root[data-theme="light"] [style*="--dk-color: #eab308" i]{--dk-color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--ops-color:#f5b800" i],
+:root[data-theme="light"] [style*="--ops-color:#fbbf24" i],
+:root[data-theme="light"] [style*="--ops-color:#f59e0b" i],
+:root[data-theme="light"] [style*="--ops-color:#ffd166" i],
+:root[data-theme="light"] [style*="--ops-color:#eab308" i],
+:root[data-theme="light"] [style*="--ops-color: #f5b800" i],
+:root[data-theme="light"] [style*="--ops-color: #fbbf24" i],
+:root[data-theme="light"] [style*="--ops-color: #f59e0b" i],
+:root[data-theme="light"] [style*="--ops-color: #ffd166" i],
+:root[data-theme="light"] [style*="--ops-color: #eab308" i]{--ops-color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--fill-color:#f5b800" i],
+:root[data-theme="light"] [style*="--fill-color:#fbbf24" i],
+:root[data-theme="light"] [style*="--fill-color:#f59e0b" i],
+:root[data-theme="light"] [style*="--fill-color:#ffd166" i],
+:root[data-theme="light"] [style*="--fill-color:#eab308" i],
+:root[data-theme="light"] [style*="--fill-color: #f5b800" i],
+:root[data-theme="light"] [style*="--fill-color: #fbbf24" i],
+:root[data-theme="light"] [style*="--fill-color: #f59e0b" i],
+:root[data-theme="light"] [style*="--fill-color: #ffd166" i],
+:root[data-theme="light"] [style*="--fill-color: #eab308" i]{--fill-color:var(--lm-warning)!important}
+:root[data-theme="light"] [style*="--tone:#f5b800" i],
+:root[data-theme="light"] [style*="--tone:#fbbf24" i],
+:root[data-theme="light"] [style*="--tone:#f59e0b" i],
+:root[data-theme="light"] [style*="--tone:#ffd166" i],
+:root[data-theme="light"] [style*="--tone:#eab308" i],
+:root[data-theme="light"] [style*="--tone: #f5b800" i],
+:root[data-theme="light"] [style*="--tone: #fbbf24" i],
+:root[data-theme="light"] [style*="--tone: #f59e0b" i],
+:root[data-theme="light"] [style*="--tone: #ffd166" i],
+:root[data-theme="light"] [style*="--tone: #eab308" i]{--tone:var(--lm-warning)!important}
+:root[data-theme="light"] [style^="color:#ff8c42" i],
+:root[data-theme="light"] [style*=";color:#ff8c42" i],
+:root[data-theme="light"] [style*="; color:#ff8c42" i],
+:root[data-theme="light"] [style^="color: #ff8c42" i],
+:root[data-theme="light"] [style*=";color: #ff8c42" i],
+:root[data-theme="light"] [style^="color:#fb923c" i],
+:root[data-theme="light"] [style*=";color:#fb923c" i],
+:root[data-theme="light"] [style*="; color:#fb923c" i],
+:root[data-theme="light"] [style^="color: #fb923c" i],
+:root[data-theme="light"] [style*=";color: #fb923c" i],
+:root[data-theme="light"] [style^="color:#f97316" i],
+:root[data-theme="light"] [style*=";color:#f97316" i],
+:root[data-theme="light"] [style*="; color:#f97316" i],
+:root[data-theme="light"] [style^="color: #f97316" i],
+:root[data-theme="light"] [style*=";color: #f97316" i]{color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--c:#ff8c42" i],
+:root[data-theme="light"] [style*="--c:#fb923c" i],
+:root[data-theme="light"] [style*="--c:#f97316" i],
+:root[data-theme="light"] [style*="--c: #ff8c42" i],
+:root[data-theme="light"] [style*="--c: #fb923c" i],
+:root[data-theme="light"] [style*="--c: #f97316" i]{--c:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--kpi-color:#ff8c42" i],
+:root[data-theme="light"] [style*="--kpi-color:#fb923c" i],
+:root[data-theme="light"] [style*="--kpi-color:#f97316" i],
+:root[data-theme="light"] [style*="--kpi-color: #ff8c42" i],
+:root[data-theme="light"] [style*="--kpi-color: #fb923c" i],
+:root[data-theme="light"] [style*="--kpi-color: #f97316" i]{--kpi-color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--rk-color:#ff8c42" i],
+:root[data-theme="light"] [style*="--rk-color:#fb923c" i],
+:root[data-theme="light"] [style*="--rk-color:#f97316" i],
+:root[data-theme="light"] [style*="--rk-color: #ff8c42" i],
+:root[data-theme="light"] [style*="--rk-color: #fb923c" i],
+:root[data-theme="light"] [style*="--rk-color: #f97316" i]{--rk-color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--dk-color:#ff8c42" i],
+:root[data-theme="light"] [style*="--dk-color:#fb923c" i],
+:root[data-theme="light"] [style*="--dk-color:#f97316" i],
+:root[data-theme="light"] [style*="--dk-color: #ff8c42" i],
+:root[data-theme="light"] [style*="--dk-color: #fb923c" i],
+:root[data-theme="light"] [style*="--dk-color: #f97316" i]{--dk-color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--ops-color:#ff8c42" i],
+:root[data-theme="light"] [style*="--ops-color:#fb923c" i],
+:root[data-theme="light"] [style*="--ops-color:#f97316" i],
+:root[data-theme="light"] [style*="--ops-color: #ff8c42" i],
+:root[data-theme="light"] [style*="--ops-color: #fb923c" i],
+:root[data-theme="light"] [style*="--ops-color: #f97316" i]{--ops-color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--fill-color:#ff8c42" i],
+:root[data-theme="light"] [style*="--fill-color:#fb923c" i],
+:root[data-theme="light"] [style*="--fill-color:#f97316" i],
+:root[data-theme="light"] [style*="--fill-color: #ff8c42" i],
+:root[data-theme="light"] [style*="--fill-color: #fb923c" i],
+:root[data-theme="light"] [style*="--fill-color: #f97316" i]{--fill-color:var(--lm-orange)!important}
+:root[data-theme="light"] [style*="--tone:#ff8c42" i],
+:root[data-theme="light"] [style*="--tone:#fb923c" i],
+:root[data-theme="light"] [style*="--tone:#f97316" i],
+:root[data-theme="light"] [style*="--tone: #ff8c42" i],
+:root[data-theme="light"] [style*="--tone: #fb923c" i],
+:root[data-theme="light"] [style*="--tone: #f97316" i]{--tone:var(--lm-orange)!important}
+:root[data-theme="light"] [style^="color:#ff4d6a" i],
+:root[data-theme="light"] [style*=";color:#ff4d6a" i],
+:root[data-theme="light"] [style*="; color:#ff4d6a" i],
+:root[data-theme="light"] [style^="color: #ff4d6a" i],
+:root[data-theme="light"] [style*=";color: #ff4d6a" i],
+:root[data-theme="light"] [style^="color:#f87171" i],
+:root[data-theme="light"] [style*=";color:#f87171" i],
+:root[data-theme="light"] [style*="; color:#f87171" i],
+:root[data-theme="light"] [style^="color: #f87171" i],
+:root[data-theme="light"] [style*=";color: #f87171" i],
+:root[data-theme="light"] [style^="color:#ff8799" i],
+:root[data-theme="light"] [style*=";color:#ff8799" i],
+:root[data-theme="light"] [style*="; color:#ff8799" i],
+:root[data-theme="light"] [style^="color: #ff8799" i],
+:root[data-theme="light"] [style*=";color: #ff8799" i],
+:root[data-theme="light"] [style^="color:#ffb3bf" i],
+:root[data-theme="light"] [style*=";color:#ffb3bf" i],
+:root[data-theme="light"] [style*="; color:#ffb3bf" i],
+:root[data-theme="light"] [style^="color: #ffb3bf" i],
+:root[data-theme="light"] [style*=";color: #ffb3bf" i],
+:root[data-theme="light"] [style^="color:#ff8fa0" i],
+:root[data-theme="light"] [style*=";color:#ff8fa0" i],
+:root[data-theme="light"] [style*="; color:#ff8fa0" i],
+:root[data-theme="light"] [style^="color: #ff8fa0" i],
+:root[data-theme="light"] [style*=";color: #ff8fa0" i],
+:root[data-theme="light"] [style^="color:#ef4444" i],
+:root[data-theme="light"] [style*=";color:#ef4444" i],
+:root[data-theme="light"] [style*="; color:#ef4444" i],
+:root[data-theme="light"] [style^="color: #ef4444" i],
+:root[data-theme="light"] [style*=";color: #ef4444" i]{color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--c:#ff4d6a" i],
+:root[data-theme="light"] [style*="--c:#f87171" i],
+:root[data-theme="light"] [style*="--c:#ff8799" i],
+:root[data-theme="light"] [style*="--c:#ffb3bf" i],
+:root[data-theme="light"] [style*="--c:#ff8fa0" i],
+:root[data-theme="light"] [style*="--c:#ef4444" i],
+:root[data-theme="light"] [style*="--c: #ff4d6a" i],
+:root[data-theme="light"] [style*="--c: #f87171" i],
+:root[data-theme="light"] [style*="--c: #ff8799" i],
+:root[data-theme="light"] [style*="--c: #ffb3bf" i],
+:root[data-theme="light"] [style*="--c: #ff8fa0" i],
+:root[data-theme="light"] [style*="--c: #ef4444" i]{--c:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--kpi-color:#ff4d6a" i],
+:root[data-theme="light"] [style*="--kpi-color:#f87171" i],
+:root[data-theme="light"] [style*="--kpi-color:#ff8799" i],
+:root[data-theme="light"] [style*="--kpi-color:#ffb3bf" i],
+:root[data-theme="light"] [style*="--kpi-color:#ff8fa0" i],
+:root[data-theme="light"] [style*="--kpi-color:#ef4444" i],
+:root[data-theme="light"] [style*="--kpi-color: #ff4d6a" i],
+:root[data-theme="light"] [style*="--kpi-color: #f87171" i],
+:root[data-theme="light"] [style*="--kpi-color: #ff8799" i],
+:root[data-theme="light"] [style*="--kpi-color: #ffb3bf" i],
+:root[data-theme="light"] [style*="--kpi-color: #ff8fa0" i],
+:root[data-theme="light"] [style*="--kpi-color: #ef4444" i]{--kpi-color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--rk-color:#ff4d6a" i],
+:root[data-theme="light"] [style*="--rk-color:#f87171" i],
+:root[data-theme="light"] [style*="--rk-color:#ff8799" i],
+:root[data-theme="light"] [style*="--rk-color:#ffb3bf" i],
+:root[data-theme="light"] [style*="--rk-color:#ff8fa0" i],
+:root[data-theme="light"] [style*="--rk-color:#ef4444" i],
+:root[data-theme="light"] [style*="--rk-color: #ff4d6a" i],
+:root[data-theme="light"] [style*="--rk-color: #f87171" i],
+:root[data-theme="light"] [style*="--rk-color: #ff8799" i],
+:root[data-theme="light"] [style*="--rk-color: #ffb3bf" i],
+:root[data-theme="light"] [style*="--rk-color: #ff8fa0" i],
+:root[data-theme="light"] [style*="--rk-color: #ef4444" i]{--rk-color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--dk-color:#ff4d6a" i],
+:root[data-theme="light"] [style*="--dk-color:#f87171" i],
+:root[data-theme="light"] [style*="--dk-color:#ff8799" i],
+:root[data-theme="light"] [style*="--dk-color:#ffb3bf" i],
+:root[data-theme="light"] [style*="--dk-color:#ff8fa0" i],
+:root[data-theme="light"] [style*="--dk-color:#ef4444" i],
+:root[data-theme="light"] [style*="--dk-color: #ff4d6a" i],
+:root[data-theme="light"] [style*="--dk-color: #f87171" i],
+:root[data-theme="light"] [style*="--dk-color: #ff8799" i],
+:root[data-theme="light"] [style*="--dk-color: #ffb3bf" i],
+:root[data-theme="light"] [style*="--dk-color: #ff8fa0" i],
+:root[data-theme="light"] [style*="--dk-color: #ef4444" i]{--dk-color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--ops-color:#ff4d6a" i],
+:root[data-theme="light"] [style*="--ops-color:#f87171" i],
+:root[data-theme="light"] [style*="--ops-color:#ff8799" i],
+:root[data-theme="light"] [style*="--ops-color:#ffb3bf" i],
+:root[data-theme="light"] [style*="--ops-color:#ff8fa0" i],
+:root[data-theme="light"] [style*="--ops-color:#ef4444" i],
+:root[data-theme="light"] [style*="--ops-color: #ff4d6a" i],
+:root[data-theme="light"] [style*="--ops-color: #f87171" i],
+:root[data-theme="light"] [style*="--ops-color: #ff8799" i],
+:root[data-theme="light"] [style*="--ops-color: #ffb3bf" i],
+:root[data-theme="light"] [style*="--ops-color: #ff8fa0" i],
+:root[data-theme="light"] [style*="--ops-color: #ef4444" i]{--ops-color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--fill-color:#ff4d6a" i],
+:root[data-theme="light"] [style*="--fill-color:#f87171" i],
+:root[data-theme="light"] [style*="--fill-color:#ff8799" i],
+:root[data-theme="light"] [style*="--fill-color:#ffb3bf" i],
+:root[data-theme="light"] [style*="--fill-color:#ff8fa0" i],
+:root[data-theme="light"] [style*="--fill-color:#ef4444" i],
+:root[data-theme="light"] [style*="--fill-color: #ff4d6a" i],
+:root[data-theme="light"] [style*="--fill-color: #f87171" i],
+:root[data-theme="light"] [style*="--fill-color: #ff8799" i],
+:root[data-theme="light"] [style*="--fill-color: #ffb3bf" i],
+:root[data-theme="light"] [style*="--fill-color: #ff8fa0" i],
+:root[data-theme="light"] [style*="--fill-color: #ef4444" i]{--fill-color:var(--lm-danger)!important}
+:root[data-theme="light"] [style*="--tone:#ff4d6a" i],
+:root[data-theme="light"] [style*="--tone:#f87171" i],
+:root[data-theme="light"] [style*="--tone:#ff8799" i],
+:root[data-theme="light"] [style*="--tone:#ffb3bf" i],
+:root[data-theme="light"] [style*="--tone:#ff8fa0" i],
+:root[data-theme="light"] [style*="--tone:#ef4444" i],
+:root[data-theme="light"] [style*="--tone: #ff4d6a" i],
+:root[data-theme="light"] [style*="--tone: #f87171" i],
+:root[data-theme="light"] [style*="--tone: #ff8799" i],
+:root[data-theme="light"] [style*="--tone: #ffb3bf" i],
+:root[data-theme="light"] [style*="--tone: #ff8fa0" i],
+:root[data-theme="light"] [style*="--tone: #ef4444" i]{--tone:var(--lm-danger)!important}
+:root[data-theme="light"] [style^="color:#00d4ff" i],
+:root[data-theme="light"] [style*=";color:#00d4ff" i],
+:root[data-theme="light"] [style*="; color:#00d4ff" i],
+:root[data-theme="light"] [style^="color: #00d4ff" i],
+:root[data-theme="light"] [style*=";color: #00d4ff" i],
+:root[data-theme="light"] [style^="color:#22d3ee" i],
+:root[data-theme="light"] [style*=";color:#22d3ee" i],
+:root[data-theme="light"] [style*="; color:#22d3ee" i],
+:root[data-theme="light"] [style^="color: #22d3ee" i],
+:root[data-theme="light"] [style*=";color: #22d3ee" i],
+:root[data-theme="light"] [style^="color:#38bdf8" i],
+:root[data-theme="light"] [style*=";color:#38bdf8" i],
+:root[data-theme="light"] [style*="; color:#38bdf8" i],
+:root[data-theme="light"] [style^="color: #38bdf8" i],
+:root[data-theme="light"] [style*=";color: #38bdf8" i],
+:root[data-theme="light"] [style^="color:#06b6d4" i],
+:root[data-theme="light"] [style*=";color:#06b6d4" i],
+:root[data-theme="light"] [style*="; color:#06b6d4" i],
+:root[data-theme="light"] [style^="color: #06b6d4" i],
+:root[data-theme="light"] [style*=";color: #06b6d4" i]{color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--c:#00d4ff" i],
+:root[data-theme="light"] [style*="--c:#22d3ee" i],
+:root[data-theme="light"] [style*="--c:#38bdf8" i],
+:root[data-theme="light"] [style*="--c:#06b6d4" i],
+:root[data-theme="light"] [style*="--c: #00d4ff" i],
+:root[data-theme="light"] [style*="--c: #22d3ee" i],
+:root[data-theme="light"] [style*="--c: #38bdf8" i],
+:root[data-theme="light"] [style*="--c: #06b6d4" i]{--c:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--kpi-color:#00d4ff" i],
+:root[data-theme="light"] [style*="--kpi-color:#22d3ee" i],
+:root[data-theme="light"] [style*="--kpi-color:#38bdf8" i],
+:root[data-theme="light"] [style*="--kpi-color:#06b6d4" i],
+:root[data-theme="light"] [style*="--kpi-color: #00d4ff" i],
+:root[data-theme="light"] [style*="--kpi-color: #22d3ee" i],
+:root[data-theme="light"] [style*="--kpi-color: #38bdf8" i],
+:root[data-theme="light"] [style*="--kpi-color: #06b6d4" i]{--kpi-color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--rk-color:#00d4ff" i],
+:root[data-theme="light"] [style*="--rk-color:#22d3ee" i],
+:root[data-theme="light"] [style*="--rk-color:#38bdf8" i],
+:root[data-theme="light"] [style*="--rk-color:#06b6d4" i],
+:root[data-theme="light"] [style*="--rk-color: #00d4ff" i],
+:root[data-theme="light"] [style*="--rk-color: #22d3ee" i],
+:root[data-theme="light"] [style*="--rk-color: #38bdf8" i],
+:root[data-theme="light"] [style*="--rk-color: #06b6d4" i]{--rk-color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--dk-color:#00d4ff" i],
+:root[data-theme="light"] [style*="--dk-color:#22d3ee" i],
+:root[data-theme="light"] [style*="--dk-color:#38bdf8" i],
+:root[data-theme="light"] [style*="--dk-color:#06b6d4" i],
+:root[data-theme="light"] [style*="--dk-color: #00d4ff" i],
+:root[data-theme="light"] [style*="--dk-color: #22d3ee" i],
+:root[data-theme="light"] [style*="--dk-color: #38bdf8" i],
+:root[data-theme="light"] [style*="--dk-color: #06b6d4" i]{--dk-color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--ops-color:#00d4ff" i],
+:root[data-theme="light"] [style*="--ops-color:#22d3ee" i],
+:root[data-theme="light"] [style*="--ops-color:#38bdf8" i],
+:root[data-theme="light"] [style*="--ops-color:#06b6d4" i],
+:root[data-theme="light"] [style*="--ops-color: #00d4ff" i],
+:root[data-theme="light"] [style*="--ops-color: #22d3ee" i],
+:root[data-theme="light"] [style*="--ops-color: #38bdf8" i],
+:root[data-theme="light"] [style*="--ops-color: #06b6d4" i]{--ops-color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--fill-color:#00d4ff" i],
+:root[data-theme="light"] [style*="--fill-color:#22d3ee" i],
+:root[data-theme="light"] [style*="--fill-color:#38bdf8" i],
+:root[data-theme="light"] [style*="--fill-color:#06b6d4" i],
+:root[data-theme="light"] [style*="--fill-color: #00d4ff" i],
+:root[data-theme="light"] [style*="--fill-color: #22d3ee" i],
+:root[data-theme="light"] [style*="--fill-color: #38bdf8" i],
+:root[data-theme="light"] [style*="--fill-color: #06b6d4" i]{--fill-color:var(--lm-teal)!important}
+:root[data-theme="light"] [style*="--tone:#00d4ff" i],
+:root[data-theme="light"] [style*="--tone:#22d3ee" i],
+:root[data-theme="light"] [style*="--tone:#38bdf8" i],
+:root[data-theme="light"] [style*="--tone:#06b6d4" i],
+:root[data-theme="light"] [style*="--tone: #00d4ff" i],
+:root[data-theme="light"] [style*="--tone: #22d3ee" i],
+:root[data-theme="light"] [style*="--tone: #38bdf8" i],
+:root[data-theme="light"] [style*="--tone: #06b6d4" i]{--tone:var(--lm-teal)!important}
+:root[data-theme="light"] [style^="color:#3b82f6" i],
+:root[data-theme="light"] [style*=";color:#3b82f6" i],
+:root[data-theme="light"] [style*="; color:#3b82f6" i],
+:root[data-theme="light"] [style^="color: #3b82f6" i],
+:root[data-theme="light"] [style*=";color: #3b82f6" i],
+:root[data-theme="light"] [style^="color:#60a5fa" i],
+:root[data-theme="light"] [style*=";color:#60a5fa" i],
+:root[data-theme="light"] [style*="; color:#60a5fa" i],
+:root[data-theme="light"] [style^="color: #60a5fa" i],
+:root[data-theme="light"] [style*=";color: #60a5fa" i]{color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--c:#3b82f6" i],
+:root[data-theme="light"] [style*="--c:#60a5fa" i],
+:root[data-theme="light"] [style*="--c: #3b82f6" i],
+:root[data-theme="light"] [style*="--c: #60a5fa" i]{--c:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--kpi-color:#3b82f6" i],
+:root[data-theme="light"] [style*="--kpi-color:#60a5fa" i],
+:root[data-theme="light"] [style*="--kpi-color: #3b82f6" i],
+:root[data-theme="light"] [style*="--kpi-color: #60a5fa" i]{--kpi-color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--rk-color:#3b82f6" i],
+:root[data-theme="light"] [style*="--rk-color:#60a5fa" i],
+:root[data-theme="light"] [style*="--rk-color: #3b82f6" i],
+:root[data-theme="light"] [style*="--rk-color: #60a5fa" i]{--rk-color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--dk-color:#3b82f6" i],
+:root[data-theme="light"] [style*="--dk-color:#60a5fa" i],
+:root[data-theme="light"] [style*="--dk-color: #3b82f6" i],
+:root[data-theme="light"] [style*="--dk-color: #60a5fa" i]{--dk-color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--ops-color:#3b82f6" i],
+:root[data-theme="light"] [style*="--ops-color:#60a5fa" i],
+:root[data-theme="light"] [style*="--ops-color: #3b82f6" i],
+:root[data-theme="light"] [style*="--ops-color: #60a5fa" i]{--ops-color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--fill-color:#3b82f6" i],
+:root[data-theme="light"] [style*="--fill-color:#60a5fa" i],
+:root[data-theme="light"] [style*="--fill-color: #3b82f6" i],
+:root[data-theme="light"] [style*="--fill-color: #60a5fa" i]{--fill-color:var(--lm-info)!important}
+:root[data-theme="light"] [style*="--tone:#3b82f6" i],
+:root[data-theme="light"] [style*="--tone:#60a5fa" i],
+:root[data-theme="light"] [style*="--tone: #3b82f6" i],
+:root[data-theme="light"] [style*="--tone: #60a5fa" i]{--tone:var(--lm-info)!important}
+:root[data-theme="light"] [style^="color:#7c5cff" i],
+:root[data-theme="light"] [style*=";color:#7c5cff" i],
+:root[data-theme="light"] [style*="; color:#7c5cff" i],
+:root[data-theme="light"] [style^="color: #7c5cff" i],
+:root[data-theme="light"] [style*=";color: #7c5cff" i],
+:root[data-theme="light"] [style^="color:#a07dff" i],
+:root[data-theme="light"] [style*=";color:#a07dff" i],
+:root[data-theme="light"] [style*="; color:#a07dff" i],
+:root[data-theme="light"] [style^="color: #a07dff" i],
+:root[data-theme="light"] [style*=";color: #a07dff" i],
+:root[data-theme="light"] [style^="color:#a78bfa" i],
+:root[data-theme="light"] [style*=";color:#a78bfa" i],
+:root[data-theme="light"] [style*="; color:#a78bfa" i],
+:root[data-theme="light"] [style^="color: #a78bfa" i],
+:root[data-theme="light"] [style*=";color: #a78bfa" i],
+:root[data-theme="light"] [style^="color:#c4b5fd" i],
+:root[data-theme="light"] [style*=";color:#c4b5fd" i],
+:root[data-theme="light"] [style*="; color:#c4b5fd" i],
+:root[data-theme="light"] [style^="color: #c4b5fd" i],
+:root[data-theme="light"] [style*=";color: #c4b5fd" i],
+:root[data-theme="light"] [style^="color:#d8ccff" i],
+:root[data-theme="light"] [style*=";color:#d8ccff" i],
+:root[data-theme="light"] [style*="; color:#d8ccff" i],
+:root[data-theme="light"] [style^="color: #d8ccff" i],
+:root[data-theme="light"] [style*=";color: #d8ccff" i],
+:root[data-theme="light"] [style^="color:#c7baff" i],
+:root[data-theme="light"] [style*=";color:#c7baff" i],
+:root[data-theme="light"] [style*="; color:#c7baff" i],
+:root[data-theme="light"] [style^="color: #c7baff" i],
+:root[data-theme="light"] [style*=";color: #c7baff" i],
+:root[data-theme="light"] [style^="color:#b8a0ff" i],
+:root[data-theme="light"] [style*=";color:#b8a0ff" i],
+:root[data-theme="light"] [style*="; color:#b8a0ff" i],
+:root[data-theme="light"] [style^="color: #b8a0ff" i],
+:root[data-theme="light"] [style*=";color: #b8a0ff" i],
+:root[data-theme="light"] [style^="color:#8b5cf6" i],
+:root[data-theme="light"] [style*=";color:#8b5cf6" i],
+:root[data-theme="light"] [style*="; color:#8b5cf6" i],
+:root[data-theme="light"] [style^="color: #8b5cf6" i],
+:root[data-theme="light"] [style*=";color: #8b5cf6" i],
+:root[data-theme="light"] [style^="color:#a855f7" i],
+:root[data-theme="light"] [style*=";color:#a855f7" i],
+:root[data-theme="light"] [style*="; color:#a855f7" i],
+:root[data-theme="light"] [style^="color: #a855f7" i],
+:root[data-theme="light"] [style*=";color: #a855f7" i],
+:root[data-theme="light"] [style^="color:#876bf2" i],
+:root[data-theme="light"] [style*=";color:#876bf2" i],
+:root[data-theme="light"] [style*="; color:#876bf2" i],
+:root[data-theme="light"] [style^="color: #876bf2" i],
+:root[data-theme="light"] [style*=";color: #876bf2" i],
+:root[data-theme="light"] [style^="color:#d4c8ff" i],
+:root[data-theme="light"] [style*=";color:#d4c8ff" i],
+:root[data-theme="light"] [style*="; color:#d4c8ff" i],
+:root[data-theme="light"] [style^="color: #d4c8ff" i],
+:root[data-theme="light"] [style*=";color: #d4c8ff" i]{color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--c:#7c5cff" i],
+:root[data-theme="light"] [style*="--c:#a07dff" i],
+:root[data-theme="light"] [style*="--c:#a78bfa" i],
+:root[data-theme="light"] [style*="--c:#c4b5fd" i],
+:root[data-theme="light"] [style*="--c:#d8ccff" i],
+:root[data-theme="light"] [style*="--c:#c7baff" i],
+:root[data-theme="light"] [style*="--c:#b8a0ff" i],
+:root[data-theme="light"] [style*="--c:#8b5cf6" i],
+:root[data-theme="light"] [style*="--c:#a855f7" i],
+:root[data-theme="light"] [style*="--c:#876bf2" i],
+:root[data-theme="light"] [style*="--c:#d4c8ff" i],
+:root[data-theme="light"] [style*="--c: #7c5cff" i],
+:root[data-theme="light"] [style*="--c: #a07dff" i],
+:root[data-theme="light"] [style*="--c: #a78bfa" i],
+:root[data-theme="light"] [style*="--c: #c4b5fd" i],
+:root[data-theme="light"] [style*="--c: #d8ccff" i],
+:root[data-theme="light"] [style*="--c: #c7baff" i],
+:root[data-theme="light"] [style*="--c: #b8a0ff" i],
+:root[data-theme="light"] [style*="--c: #8b5cf6" i],
+:root[data-theme="light"] [style*="--c: #a855f7" i],
+:root[data-theme="light"] [style*="--c: #876bf2" i],
+:root[data-theme="light"] [style*="--c: #d4c8ff" i]{--c:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--kpi-color:#7c5cff" i],
+:root[data-theme="light"] [style*="--kpi-color:#a07dff" i],
+:root[data-theme="light"] [style*="--kpi-color:#a78bfa" i],
+:root[data-theme="light"] [style*="--kpi-color:#c4b5fd" i],
+:root[data-theme="light"] [style*="--kpi-color:#d8ccff" i],
+:root[data-theme="light"] [style*="--kpi-color:#c7baff" i],
+:root[data-theme="light"] [style*="--kpi-color:#b8a0ff" i],
+:root[data-theme="light"] [style*="--kpi-color:#8b5cf6" i],
+:root[data-theme="light"] [style*="--kpi-color:#a855f7" i],
+:root[data-theme="light"] [style*="--kpi-color:#876bf2" i],
+:root[data-theme="light"] [style*="--kpi-color:#d4c8ff" i],
+:root[data-theme="light"] [style*="--kpi-color: #7c5cff" i],
+:root[data-theme="light"] [style*="--kpi-color: #a07dff" i],
+:root[data-theme="light"] [style*="--kpi-color: #a78bfa" i],
+:root[data-theme="light"] [style*="--kpi-color: #c4b5fd" i],
+:root[data-theme="light"] [style*="--kpi-color: #d8ccff" i],
+:root[data-theme="light"] [style*="--kpi-color: #c7baff" i],
+:root[data-theme="light"] [style*="--kpi-color: #b8a0ff" i],
+:root[data-theme="light"] [style*="--kpi-color: #8b5cf6" i],
+:root[data-theme="light"] [style*="--kpi-color: #a855f7" i],
+:root[data-theme="light"] [style*="--kpi-color: #876bf2" i],
+:root[data-theme="light"] [style*="--kpi-color: #d4c8ff" i]{--kpi-color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--rk-color:#7c5cff" i],
+:root[data-theme="light"] [style*="--rk-color:#a07dff" i],
+:root[data-theme="light"] [style*="--rk-color:#a78bfa" i],
+:root[data-theme="light"] [style*="--rk-color:#c4b5fd" i],
+:root[data-theme="light"] [style*="--rk-color:#d8ccff" i],
+:root[data-theme="light"] [style*="--rk-color:#c7baff" i],
+:root[data-theme="light"] [style*="--rk-color:#b8a0ff" i],
+:root[data-theme="light"] [style*="--rk-color:#8b5cf6" i],
+:root[data-theme="light"] [style*="--rk-color:#a855f7" i],
+:root[data-theme="light"] [style*="--rk-color:#876bf2" i],
+:root[data-theme="light"] [style*="--rk-color:#d4c8ff" i],
+:root[data-theme="light"] [style*="--rk-color: #7c5cff" i],
+:root[data-theme="light"] [style*="--rk-color: #a07dff" i],
+:root[data-theme="light"] [style*="--rk-color: #a78bfa" i],
+:root[data-theme="light"] [style*="--rk-color: #c4b5fd" i],
+:root[data-theme="light"] [style*="--rk-color: #d8ccff" i],
+:root[data-theme="light"] [style*="--rk-color: #c7baff" i],
+:root[data-theme="light"] [style*="--rk-color: #b8a0ff" i],
+:root[data-theme="light"] [style*="--rk-color: #8b5cf6" i],
+:root[data-theme="light"] [style*="--rk-color: #a855f7" i],
+:root[data-theme="light"] [style*="--rk-color: #876bf2" i],
+:root[data-theme="light"] [style*="--rk-color: #d4c8ff" i]{--rk-color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--dk-color:#7c5cff" i],
+:root[data-theme="light"] [style*="--dk-color:#a07dff" i],
+:root[data-theme="light"] [style*="--dk-color:#a78bfa" i],
+:root[data-theme="light"] [style*="--dk-color:#c4b5fd" i],
+:root[data-theme="light"] [style*="--dk-color:#d8ccff" i],
+:root[data-theme="light"] [style*="--dk-color:#c7baff" i],
+:root[data-theme="light"] [style*="--dk-color:#b8a0ff" i],
+:root[data-theme="light"] [style*="--dk-color:#8b5cf6" i],
+:root[data-theme="light"] [style*="--dk-color:#a855f7" i],
+:root[data-theme="light"] [style*="--dk-color:#876bf2" i],
+:root[data-theme="light"] [style*="--dk-color:#d4c8ff" i],
+:root[data-theme="light"] [style*="--dk-color: #7c5cff" i],
+:root[data-theme="light"] [style*="--dk-color: #a07dff" i],
+:root[data-theme="light"] [style*="--dk-color: #a78bfa" i],
+:root[data-theme="light"] [style*="--dk-color: #c4b5fd" i],
+:root[data-theme="light"] [style*="--dk-color: #d8ccff" i],
+:root[data-theme="light"] [style*="--dk-color: #c7baff" i],
+:root[data-theme="light"] [style*="--dk-color: #b8a0ff" i],
+:root[data-theme="light"] [style*="--dk-color: #8b5cf6" i],
+:root[data-theme="light"] [style*="--dk-color: #a855f7" i],
+:root[data-theme="light"] [style*="--dk-color: #876bf2" i],
+:root[data-theme="light"] [style*="--dk-color: #d4c8ff" i]{--dk-color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--ops-color:#7c5cff" i],
+:root[data-theme="light"] [style*="--ops-color:#a07dff" i],
+:root[data-theme="light"] [style*="--ops-color:#a78bfa" i],
+:root[data-theme="light"] [style*="--ops-color:#c4b5fd" i],
+:root[data-theme="light"] [style*="--ops-color:#d8ccff" i],
+:root[data-theme="light"] [style*="--ops-color:#c7baff" i],
+:root[data-theme="light"] [style*="--ops-color:#b8a0ff" i],
+:root[data-theme="light"] [style*="--ops-color:#8b5cf6" i],
+:root[data-theme="light"] [style*="--ops-color:#a855f7" i],
+:root[data-theme="light"] [style*="--ops-color:#876bf2" i],
+:root[data-theme="light"] [style*="--ops-color:#d4c8ff" i],
+:root[data-theme="light"] [style*="--ops-color: #7c5cff" i],
+:root[data-theme="light"] [style*="--ops-color: #a07dff" i],
+:root[data-theme="light"] [style*="--ops-color: #a78bfa" i],
+:root[data-theme="light"] [style*="--ops-color: #c4b5fd" i],
+:root[data-theme="light"] [style*="--ops-color: #d8ccff" i],
+:root[data-theme="light"] [style*="--ops-color: #c7baff" i],
+:root[data-theme="light"] [style*="--ops-color: #b8a0ff" i],
+:root[data-theme="light"] [style*="--ops-color: #8b5cf6" i],
+:root[data-theme="light"] [style*="--ops-color: #a855f7" i],
+:root[data-theme="light"] [style*="--ops-color: #876bf2" i],
+:root[data-theme="light"] [style*="--ops-color: #d4c8ff" i]{--ops-color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--fill-color:#7c5cff" i],
+:root[data-theme="light"] [style*="--fill-color:#a07dff" i],
+:root[data-theme="light"] [style*="--fill-color:#a78bfa" i],
+:root[data-theme="light"] [style*="--fill-color:#c4b5fd" i],
+:root[data-theme="light"] [style*="--fill-color:#d8ccff" i],
+:root[data-theme="light"] [style*="--fill-color:#c7baff" i],
+:root[data-theme="light"] [style*="--fill-color:#b8a0ff" i],
+:root[data-theme="light"] [style*="--fill-color:#8b5cf6" i],
+:root[data-theme="light"] [style*="--fill-color:#a855f7" i],
+:root[data-theme="light"] [style*="--fill-color:#876bf2" i],
+:root[data-theme="light"] [style*="--fill-color:#d4c8ff" i],
+:root[data-theme="light"] [style*="--fill-color: #7c5cff" i],
+:root[data-theme="light"] [style*="--fill-color: #a07dff" i],
+:root[data-theme="light"] [style*="--fill-color: #a78bfa" i],
+:root[data-theme="light"] [style*="--fill-color: #c4b5fd" i],
+:root[data-theme="light"] [style*="--fill-color: #d8ccff" i],
+:root[data-theme="light"] [style*="--fill-color: #c7baff" i],
+:root[data-theme="light"] [style*="--fill-color: #b8a0ff" i],
+:root[data-theme="light"] [style*="--fill-color: #8b5cf6" i],
+:root[data-theme="light"] [style*="--fill-color: #a855f7" i],
+:root[data-theme="light"] [style*="--fill-color: #876bf2" i],
+:root[data-theme="light"] [style*="--fill-color: #d4c8ff" i]{--fill-color:var(--lm-violet)!important}
+:root[data-theme="light"] [style*="--tone:#7c5cff" i],
+:root[data-theme="light"] [style*="--tone:#a07dff" i],
+:root[data-theme="light"] [style*="--tone:#a78bfa" i],
+:root[data-theme="light"] [style*="--tone:#c4b5fd" i],
+:root[data-theme="light"] [style*="--tone:#d8ccff" i],
+:root[data-theme="light"] [style*="--tone:#c7baff" i],
+:root[data-theme="light"] [style*="--tone:#b8a0ff" i],
+:root[data-theme="light"] [style*="--tone:#8b5cf6" i],
+:root[data-theme="light"] [style*="--tone:#a855f7" i],
+:root[data-theme="light"] [style*="--tone:#876bf2" i],
+:root[data-theme="light"] [style*="--tone:#d4c8ff" i],
+:root[data-theme="light"] [style*="--tone: #7c5cff" i],
+:root[data-theme="light"] [style*="--tone: #a07dff" i],
+:root[data-theme="light"] [style*="--tone: #a78bfa" i],
+:root[data-theme="light"] [style*="--tone: #c4b5fd" i],
+:root[data-theme="light"] [style*="--tone: #d8ccff" i],
+:root[data-theme="light"] [style*="--tone: #c7baff" i],
+:root[data-theme="light"] [style*="--tone: #b8a0ff" i],
+:root[data-theme="light"] [style*="--tone: #8b5cf6" i],
+:root[data-theme="light"] [style*="--tone: #a855f7" i],
+:root[data-theme="light"] [style*="--tone: #876bf2" i],
+:root[data-theme="light"] [style*="--tone: #d4c8ff" i]{--tone:var(--lm-violet)!important}
+:root[data-theme="light"] [style^="color:#eef1ff" i],
+:root[data-theme="light"] [style*=";color:#eef1ff" i],
+:root[data-theme="light"] [style*="; color:#eef1ff" i],
+:root[data-theme="light"] [style^="color: #eef1ff" i],
+:root[data-theme="light"] [style*=";color: #eef1ff" i],
+:root[data-theme="light"] [style^="color:#eaf0ff" i],
+:root[data-theme="light"] [style*=";color:#eaf0ff" i],
+:root[data-theme="light"] [style*="; color:#eaf0ff" i],
+:root[data-theme="light"] [style^="color: #eaf0ff" i],
+:root[data-theme="light"] [style*=";color: #eaf0ff" i],
+:root[data-theme="light"] [style^="color:#d0d8f0" i],
+:root[data-theme="light"] [style*=";color:#d0d8f0" i],
+:root[data-theme="light"] [style*="; color:#d0d8f0" i],
+:root[data-theme="light"] [style^="color: #d0d8f0" i],
+:root[data-theme="light"] [style*=";color: #d0d8f0" i],
+:root[data-theme="light"] [style^="color:#c4d0f0" i],
+:root[data-theme="light"] [style*=";color:#c4d0f0" i],
+:root[data-theme="light"] [style*="; color:#c4d0f0" i],
+:root[data-theme="light"] [style^="color: #c4d0f0" i],
+:root[data-theme="light"] [style*=";color: #c4d0f0" i],
+:root[data-theme="light"] [style^="color:#e6e7f5" i],
+:root[data-theme="light"] [style*=";color:#e6e7f5" i],
+:root[data-theme="light"] [style*="; color:#e6e7f5" i],
+:root[data-theme="light"] [style^="color: #e6e7f5" i],
+:root[data-theme="light"] [style*=";color: #e6e7f5" i],
+:root[data-theme="light"] [style^="color:#dbe5ff" i],
+:root[data-theme="light"] [style*=";color:#dbe5ff" i],
+:root[data-theme="light"] [style*="; color:#dbe5ff" i],
+:root[data-theme="light"] [style^="color: #dbe5ff" i],
+:root[data-theme="light"] [style*=";color: #dbe5ff" i],
+:root[data-theme="light"] [style^="color:#e8f0ff" i],
+:root[data-theme="light"] [style*=";color:#e8f0ff" i],
+:root[data-theme="light"] [style*="; color:#e8f0ff" i],
+:root[data-theme="light"] [style^="color: #e8f0ff" i],
+:root[data-theme="light"] [style*=";color: #e8f0ff" i],
+:root[data-theme="light"] [style^="color:#d8e4ff" i],
+:root[data-theme="light"] [style*=";color:#d8e4ff" i],
+:root[data-theme="light"] [style*="; color:#d8e4ff" i],
+:root[data-theme="light"] [style^="color: #d8e4ff" i],
+:root[data-theme="light"] [style*=";color: #d8e4ff" i],
+:root[data-theme="light"] [style^="color:#e8edfb" i],
+:root[data-theme="light"] [style*=";color:#e8edfb" i],
+:root[data-theme="light"] [style*="; color:#e8edfb" i],
+:root[data-theme="light"] [style^="color: #e8edfb" i],
+:root[data-theme="light"] [style*=";color: #e8edfb" i],
+:root[data-theme="light"] [style^="color:#c9cae6" i],
+:root[data-theme="light"] [style*=";color:#c9cae6" i],
+:root[data-theme="light"] [style*="; color:#c9cae6" i],
+:root[data-theme="light"] [style^="color: #c9cae6" i],
+:root[data-theme="light"] [style*=";color: #c9cae6" i]{color:var(--lm-text)!important}
+:root[data-theme="light"] [style^="color:#a9aad0" i],
+:root[data-theme="light"] [style*=";color:#a9aad0" i],
+:root[data-theme="light"] [style*="; color:#a9aad0" i],
+:root[data-theme="light"] [style^="color: #a9aad0" i],
+:root[data-theme="light"] [style*=";color: #a9aad0" i],
+:root[data-theme="light"] [style^="color:#7d7ea8" i],
+:root[data-theme="light"] [style*=";color:#7d7ea8" i],
+:root[data-theme="light"] [style*="; color:#7d7ea8" i],
+:root[data-theme="light"] [style^="color: #7d7ea8" i],
+:root[data-theme="light"] [style*=";color: #7d7ea8" i],
+:root[data-theme="light"] [style^="color:#8c8db5" i],
+:root[data-theme="light"] [style*=";color:#8c8db5" i],
+:root[data-theme="light"] [style*="; color:#8c8db5" i],
+:root[data-theme="light"] [style^="color: #8c8db5" i],
+:root[data-theme="light"] [style*=";color: #8c8db5" i],
+:root[data-theme="light"] [style^="color:#9aa6bf" i],
+:root[data-theme="light"] [style*=";color:#9aa6bf" i],
+:root[data-theme="light"] [style*="; color:#9aa6bf" i],
+:root[data-theme="light"] [style^="color: #9aa6bf" i],
+:root[data-theme="light"] [style*=";color: #9aa6bf" i],
+:root[data-theme="light"] [style^="color:#9eacd0" i],
+:root[data-theme="light"] [style*=";color:#9eacd0" i],
+:root[data-theme="light"] [style*="; color:#9eacd0" i],
+:root[data-theme="light"] [style^="color: #9eacd0" i],
+:root[data-theme="light"] [style*=";color: #9eacd0" i],
+:root[data-theme="light"] [style^="color:#6f7099" i],
+:root[data-theme="light"] [style*=";color:#6f7099" i],
+:root[data-theme="light"] [style*="; color:#6f7099" i],
+:root[data-theme="light"] [style^="color: #6f7099" i],
+:root[data-theme="light"] [style*=";color: #6f7099" i],
+:root[data-theme="light"] [style^="color:#65758b" i],
+:root[data-theme="light"] [style*=";color:#65758b" i],
+:root[data-theme="light"] [style*="; color:#65758b" i],
+:root[data-theme="light"] [style^="color: #65758b" i],
+:root[data-theme="light"] [style*=";color: #65758b" i],
+:root[data-theme="light"] [style^="color:#aab4ca" i],
+:root[data-theme="light"] [style*=";color:#aab4ca" i],
+:root[data-theme="light"] [style*="; color:#aab4ca" i],
+:root[data-theme="light"] [style^="color: #aab4ca" i],
+:root[data-theme="light"] [style*=";color: #aab4ca" i],
+:root[data-theme="light"] [style^="color:#7f8ba6" i],
+:root[data-theme="light"] [style*=";color:#7f8ba6" i],
+:root[data-theme="light"] [style*="; color:#7f8ba6" i],
+:root[data-theme="light"] [style^="color: #7f8ba6" i],
+:root[data-theme="light"] [style*=";color: #7f8ba6" i],
+:root[data-theme="light"] [style^="color:#59627a" i],
+:root[data-theme="light"] [style*=";color:#59627a" i],
+:root[data-theme="light"] [style*="; color:#59627a" i],
+:root[data-theme="light"] [style^="color: #59627a" i],
+:root[data-theme="light"] [style*=";color: #59627a" i],
+:root[data-theme="light"] [style^="color:#aab6d6" i],
+:root[data-theme="light"] [style*=";color:#aab6d6" i],
+:root[data-theme="light"] [style*="; color:#aab6d6" i],
+:root[data-theme="light"] [style^="color: #aab6d6" i],
+:root[data-theme="light"] [style*=";color: #aab6d6" i],
+:root[data-theme="light"] [style^="color:#a8b4d0" i],
+:root[data-theme="light"] [style*=";color:#a8b4d0" i],
+:root[data-theme="light"] [style*="; color:#a8b4d0" i],
+:root[data-theme="light"] [style^="color: #a8b4d0" i],
+:root[data-theme="light"] [style*=";color: #a8b4d0" i],
+:root[data-theme="light"] [style^="color:#91a0c1" i],
+:root[data-theme="light"] [style*=";color:#91a0c1" i],
+:root[data-theme="light"] [style*="; color:#91a0c1" i],
+:root[data-theme="light"] [style^="color: #91a0c1" i],
+:root[data-theme="light"] [style*=";color: #91a0c1" i],
+:root[data-theme="light"] [style^="color:#8d99b4" i],
+:root[data-theme="light"] [style*=";color:#8d99b4" i],
+:root[data-theme="light"] [style*="; color:#8d99b4" i],
+:root[data-theme="light"] [style^="color: #8d99b4" i],
+:root[data-theme="light"] [style*=";color: #8d99b4" i],
+:root[data-theme="light"] [style^="color:#8793ac" i],
+:root[data-theme="light"] [style*=";color:#8793ac" i],
+:root[data-theme="light"] [style*="; color:#8793ac" i],
+:root[data-theme="light"] [style^="color: #8793ac" i],
+:root[data-theme="light"] [style*=";color: #8793ac" i],
+:root[data-theme="light"] [style^="color:#6b7a9f" i],
+:root[data-theme="light"] [style*=";color:#6b7a9f" i],
+:root[data-theme="light"] [style*="; color:#6b7a9f" i],
+:root[data-theme="light"] [style^="color: #6b7a9f" i],
+:root[data-theme="light"] [style*=";color: #6b7a9f" i]{color:var(--lm-text2)!important}
+:root[data-theme="light"] [style*="--kpi-rgb:16,232,122"],:root[data-theme="light"] [style*="--kpi-rgb: 16,232,122"]{--kpi-rgb:17,121,90!important}
+:root[data-theme="light"] [style*="--kpi-rgb:245,184,0"],:root[data-theme="light"] [style*="--kpi-rgb: 245,184,0"]{--kpi-rgb:143,93,7!important}
+:root[data-theme="light"] [style*="--kpi-rgb:255,140,66"],:root[data-theme="light"] [style*="--kpi-rgb: 255,140,66"]{--kpi-rgb:169,76,16!important}
+:root[data-theme="light"] [style*="--kpi-rgb:255,77,106"],:root[data-theme="light"] [style*="--kpi-rgb: 255,77,106"]{--kpi-rgb:190,42,64!important}
+:root[data-theme="light"] [style*="--kpi-rgb:0,212,255"],:root[data-theme="light"] [style*="--kpi-rgb: 0,212,255"]{--kpi-rgb:7,109,128!important}
+:root[data-theme="light"] [style*="--kpi-rgb:59,130,246"],:root[data-theme="light"] [style*="--kpi-rgb: 59,130,246"]{--kpi-rgb:29,97,209!important}
+:root[data-theme="light"] [style*="--kpi-rgb:124,92,255"],:root[data-theme="light"] [style*="--kpi-rgb: 124,92,255"]{--kpi-rgb:91,85,199!important}
+:root[data-theme="light"] [style*="--kpi-rgb:167,139,250"],:root[data-theme="light"] [style*="--kpi-rgb: 167,139,250"]{--kpi-rgb:91,85,199!important}
+:root[data-theme="light"] [style*="--kpi-rgb:160,125,255"],:root[data-theme="light"] [style*="--kpi-rgb: 160,125,255"]{--kpi-rgb:91,85,199!important}
+:root[data-theme="light"] [style*="--kpi-rgb:74,222,128"],:root[data-theme="light"] [style*="--kpi-rgb: 74,222,128"]{--kpi-rgb:17,121,90!important}
+:root[data-theme="light"] [style*="--kpi-rgb:96,165,250"],:root[data-theme="light"] [style*="--kpi-rgb: 96,165,250"]{--kpi-rgb:29,97,209!important}
+:root[data-theme="light"] [style*="--kpi-rgb:248,113,113"],:root[data-theme="light"] [style*="--kpi-rgb: 248,113,113"]{--kpi-rgb:190,42,64!important}
+:root[data-theme="light"] [style*="--kpi-rgb:52,211,153"],:root[data-theme="light"] [style*="--kpi-rgb: 52,211,153"]{--kpi-rgb:17,121,90!important}
+
+/* 19. Final polish (hand-tuned after visual review) ----------------------- */
+:root[data-theme="light"]{--lm-teal:#076D80;--brand2:#6650D4}
+:root[data-theme="light"] .dp-ti-t em,:root[data-theme="light"] .dp-ti-t b em{color:var(--lm-brand)!important}
+:root[data-theme="light"] .urgent-dec{background:var(--lm-surface)!important;border-color:var(--lm-danger-border)!important}
+:root[data-theme="light"] .urgent-dec-num{background:var(--lm-danger-soft)!important;color:var(--lm-danger)!important;border-color:var(--lm-danger-border)!important}
+:root[data-theme="light"] .dp-pending b{color:var(--lm-text3)!important}
+:root[data-theme="light"] :is(.task-quick-filter,.task-date-chip) b{background:var(--lm-surface)!important;color:var(--lm-text)!important;box-shadow:inset 0 0 0 1px var(--lm-border)}
+:root[data-theme="light"] :is(.task-quick-filter.active,.task-date-chip.active) b{color:var(--lm-brand)!important;box-shadow:inset 0 0 0 1px var(--lm-brand-border)}
+:root[data-theme="light"] .rm-cell span[style*="rgba(0,0,0,.45)"]{background:rgba(22,18,58,.72)!important}
+:root[data-theme="light"] .dp-k{color:var(--lm-brand)!important}
+:root[data-theme="light"] .dp-t small{color:var(--lm-text3)!important}
+:root[data-theme="light"] .ops-primary-btn{background:var(--lm-brand)!important;background-image:none!important;color:#fff!important;box-shadow:0 1px 2px rgba(23,18,58,.12)!important}
+:root[data-theme="light"] .ops-primary-btn:hover{background:var(--lm-brand-hover)!important;transform:none!important}
+:root[data-theme="light"] .topbar .topbar-search input:not([type]),
+:root[data-theme="light"] .topbar .topbar-search input{background:transparent!important;border:0!important;box-shadow:none!important}
+/* Phases: stepper + current card */
+:root[data-theme="light"] #phases .phase-stage-track{background:var(--lm-surface)!important;border:1px solid var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] #phases .phase-stage{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--lm-text2)!important}
+:root[data-theme="light"] #phases .phase-stage:hover{background:var(--lm-surface-2)!important;color:var(--lm-text)!important}
+:root[data-theme="light"] #phases .phase-stage.is-selected{background:var(--lm-brand-soft)!important;color:var(--lm-brand)!important;box-shadow:inset 0 -2px 0 var(--lm-brand)!important}
+:root[data-theme="light"] #phases .phase-summary-card{background:var(--lm-surface)!important;background-image:none!important;border-color:var(--lm-border)!important;box-shadow:var(--lm-shadow-sm)!important}
+:root[data-theme="light"] #phases .phase-summary-card.is-current{border-color:var(--lm-brand)!important;box-shadow:0 0 0 3px var(--lm-brand-soft),var(--lm-shadow-md)!important}
+:root[data-theme="light"] #phases .phase-summary-card.is-selected:not(.is-current){border-color:var(--lm-brand-border)!important}
+/* Primary page actions */
+:root[data-theme="light"] #addApprovalBtn{background:var(--lm-brand)!important;color:#fff!important;border-color:var(--lm-brand)!important}
+:root[data-theme="light"] #addApprovalBtn:hover{background:var(--lm-brand-hover)!important;color:#fff!important}
+/* On-hold tasks (مرتبطة بموعد التدشين): keep the dark-mode identity —
+   dashed violet pill, hatched row, muted text, violet edge marker. */
+:root[data-theme="light"] .pill.hold{background:var(--lm-brand-soft)!important;color:var(--lm-brand)!important;border:1px dashed #A9A3E3!important}
+:root[data-theme="light"] .pill.hold .hold-ico{border-color:currentColor!important}
+:root[data-theme="light"] #taskTable tr.task-hold td,
+:root[data-theme="light"] #tasks .task-table tr.task-hold td{background-color:#FBFAFE!important;background-image:repeating-linear-gradient(135deg,rgba(91,85,199,.06) 0 12px,transparent 12px 24px)!important;color:var(--lm-text2)!important}
+:root[data-theme="light"] #tasks .task-table tbody tr.task-hold:hover td{background-color:#F3F2FB!important}
+:root[data-theme="light"] #taskTable tr.task-hold td:first-child,
+:root[data-theme="light"] #tasks .task-table tr.task-hold td:first-child{box-shadow:inset -3px 0 0 var(--lm-brand)!important;color:var(--lm-text)!important}
+:root[data-theme="light"] .hold-dash{color:var(--lm-text3)!important;opacity:1!important}
+:root[data-theme="light"] .hold-dash:is(:hover,:focus){color:var(--lm-brand)!important}
+:root[data-theme="light"] .phase-card-metric.is-hold b{color:var(--lm-brand)!important}
