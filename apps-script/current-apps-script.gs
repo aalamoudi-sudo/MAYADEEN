@@ -757,6 +757,11 @@ function doPost(e) {
       return json_({ ok: true, message: 'Slack test sent' });
     }
 
+    if (payload.action === 'update_amanah_follow_up_note') {
+      const note = updateAmanahFollowUpNote_(payload, session);
+      return json_({ ok: true, message: 'تم حفظ ملاحظة متابعة الأمانة.', data: note });
+    }
+
     if (payload.action === 'escalate_overdue_task') {
       const item = escalateOverdueTask_(payload, session);
       return json_({ ok: true, message: 'تم تنفيذ التصعيد.', escalation: item });
@@ -1586,7 +1591,8 @@ function getUserAccessHeaders_() {
     'status',
     'must_change_password',
     'created_at',
-    'updated_at'
+    'updated_at',
+    'can_edit_amanah_note'
   ];
 }
 
@@ -1617,7 +1623,8 @@ function ensureUserAccessSheet_(readContext, spreadsheet) {
       'active',
       'TRUE',
       now,
-      now
+      now,
+      'FALSE'
     ]);
   });
   return sheet;
@@ -1730,6 +1737,7 @@ function safeUser_(user) {
     can_escalate: parseBool_(user.can_escalate),
     can_manage_users: parseBool_(user.can_manage_users),
     can_view_completion_evidence: parseBool_(user.can_view_completion_evidence),
+    can_edit_amanah_note: parseBool_(user.can_edit_amanah_note),
     must_change_password: parseBool_(user.must_change_password)
   };
 }
@@ -2391,6 +2399,110 @@ function appendEventSiteAudit_(action, session, siteId, oldValues, newValues) {
   appendAuditLog_({ user: session.username, updated_by: session.display_name || session.username, action: action, operation: action, record: siteId, entity_type: 'Event Site', entity_id: siteId, timestamp: new Date(), old_values: oldValues, new_values: newValues, source: 'Dashboard', previous_value: JSON.stringify(oldValues || {}), new_value: JSON.stringify(newValues || {}), result: 'success' });
 }
 
+
+// ===== ملاحظة متابعة الأمانة =====
+// عمود نصي في شيت WBS بجانب "مسؤول المتابعة من الأمانة". الكتابة فيه محصورة
+// بالمستخدمين الذين يحملون can_edit_amanah_note = TRUE في User Access Matrix.
+const AMANAH_NOTE_HEADER = 'ملاحظة متابعة الأمانة';
+const AMANAH_NOTE_MAX_LENGTH = 1000;
+const AMANAH_NOTE_HEADER_ALIASES = ['ملاحظة متابعة الأمانة', 'ملاحظات متابعة الأمانة', 'amanah_follow_up_note'];
+const AMANAH_OWNER_HEADER_ALIASES = ['مسؤول المتابعة من الأمانة', 'amanah_follow_up_owner'];
+
+function amanahHeaderKey_(value) {
+  return normalizeHeader_(String(value || '')
+    .replace(/[ً-ٰٟـ]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي'));
+}
+
+function findAmanahHeaderColumn_(headers, aliases) {
+  const wanted = aliases.map(amanahHeaderKey_);
+  for (var i = 0; i < headers.length; i++) {
+    if (wanted.indexOf(amanahHeaderKey_(headers[i])) !== -1) return i;
+  }
+  return -1;
+}
+
+function canEditAmanahNote_(session) {
+  return !!(session && session.can_edit_amanah_note === true);
+}
+
+function sanitizeAmanahNote_(value) {
+  let note = String(value === null || value === undefined ? '' : value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim();
+  if (note.length > AMANAH_NOTE_MAX_LENGTH) throw new Error('الملاحظة أطول من ' + AMANAH_NOTE_MAX_LENGTH + ' حرف.');
+  // يمنع تفسير النص كمعادلة داخل Google Sheets.
+  if (/^[=+\-@]/.test(note)) note = "'" + note;
+  return note;
+}
+
+function updateAmanahFollowUpNote_(payload, session) {
+  if (!canEditAmanahNote_(session)) throw new Error('Forbidden: تعديل ملاحظة متابعة الأمانة متاح لمنسوبي الأمانة فقط.');
+  const taskCode = String(payload.task_code || payload.task_id || '').trim();
+  if (!taskCode) throw new Error('كود المهمة مطلوب.');
+  const note = sanitizeAmanahNote_(payload.note);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = findTaskSheet_(ss);
+    let lastColumn = sheet.getLastColumn();
+    const headers = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0];
+    let noteColumn = findAmanahHeaderColumn_(headers, AMANAH_NOTE_HEADER_ALIASES);
+    if (noteColumn === -1) {
+      const ownerColumn = findAmanahHeaderColumn_(headers, AMANAH_OWNER_HEADER_ALIASES);
+      if (ownerColumn !== -1) {
+        sheet.insertColumnAfter(ownerColumn + 1);
+        noteColumn = ownerColumn + 1;
+      } else {
+        noteColumn = lastColumn;
+      }
+      sheet.getRange(1, noteColumn + 1).setValue(AMANAH_NOTE_HEADER);
+      lastColumn = sheet.getLastColumn();
+    }
+    const normalizedHeaders = sheet.getRange(1, 1, 1, lastColumn).getDisplayValues()[0].map(normalizeHeader_);
+    const codeAliases = WBS_FIELD_ALIASES.taskId.map(normalizeHeader_);
+    const codeColumn = normalizedHeaders.findIndex(function(header) { return codeAliases.indexOf(header) !== -1; });
+    if (codeColumn === -1) throw new Error('عمود كود المهمة غير موجود في شيت WBS.');
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('المهمة غير موجودة.');
+    const codes = sheet.getRange(2, codeColumn + 1, lastRow - 1, 1).getDisplayValues();
+    const stripHold = function(value) { return String(value || '').replace(/\*/g, '').trim(); };
+    const matches = [];
+    codes.forEach(function(row, index) {
+      const code = String(row[0] || '').trim();
+      if (code === taskCode || (stripHold(code) && stripHold(code) === stripHold(taskCode))) matches.push(index + 2);
+    });
+    if (!matches.length) throw new Error('المهمة غير موجودة: ' + taskCode);
+    if (matches.length > 1) throw new Error('كود المهمة مكرر في الشيت؛ صحّح التكرار ثم أعد المحاولة: ' + taskCode);
+    const cell = sheet.getRange(matches[0], noteColumn + 1);
+    const previous = String(cell.getDisplayValue() || '');
+    cell.setValue(note);
+    const savedNote = String(cell.getDisplayValue() || '');
+    const now = new Date();
+    appendAuditLog_({
+      action: 'update_amanah_follow_up_note',
+      operation: 'ملاحظة متابعة الأمانة',
+      updated_by: session.display_name || session.username,
+      record: taskCode,
+      previous_value: previous,
+      new_value: savedNote,
+      status: 'success'
+    }, ss);
+    return {
+      task_code: taskCode,
+      note: savedNote,
+      header: AMANAH_NOTE_HEADER,
+      updated_by: session.display_name || session.username,
+      updated_at: now.toISOString()
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 function getTaskEscalationHeaders_() {
   return ['Escalation ID', 'Task ID', 'Task Name', 'Current Owner', 'Escalated By Username', 'Escalated By Name', 'Escalated To Username', 'Escalated To Name', 'Escalation Date', 'Reason', 'Notes', 'Status', 'Email To', 'Email CC', 'Email BCC', 'Email Status', 'Email Sent At', 'Email Error', 'Created At'];

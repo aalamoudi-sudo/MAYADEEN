@@ -1406,3 +1406,12 @@
 :root[data-theme="light"] .hold-dash{color:var(--lm-text3)!important;opacity:1!important}
 :root[data-theme="light"] .hold-dash:is(:hover,:focus){color:var(--lm-brand)!important}
 :root[data-theme="light"] .phase-card-metric.is-hold b{color:var(--lm-brand)!important}
+
+/* ملاحظة متابعة الأمانة */
+:root[data-theme="light"] .amanah-note-edit{background:var(--lm-brand-soft);border-color:var(--lm-brand-border);color:var(--lm-brand)}
+:root[data-theme="light"] .amanah-note-edit:hover{background:#E3E1F8;border-color:var(--lm-brand)}
+:root[data-theme="light"] .amanah-note-edit:focus-visible{outline:none;box-shadow:var(--lm-ring)}
+:root[data-theme="light"] .amanah-note-detail{background:var(--lm-brand-soft);border-color:var(--lm-brand-border)}
+:root[data-theme="light"] .amanah-note-detail-head small{color:var(--lm-brand)}
+:root[data-theme="light"] .amanah-note-detail p{color:var(--lm-text)}
+:root[data-theme="light"] .amanah-note-meta{color:var(--lm-text3)}

@@ -1421,6 +1421,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table .task-col-evidence,#tasks .task-table .task-col-priority{width:105px;text-align:center}
 #tasks .task-table .task-col-follow-up{width:190px}
 #tasks .task-table .task-col-amanah-follow-up{width:190px}
+#tasks .task-table .task-col-amanah-note{width:240px}
 #tasks .task-table .task-col-duration{width:120px}
 #tasks .task-table .task-col-date{width:130px;white-space:nowrap;text-overflow:clip}
 #tasks .task-table .task-col-action{width:110px;text-align:center}
@@ -1639,14 +1640,25 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 <style id="task-owner-column-alignment">
 #tasks .task-table :is(.task-col-path-owner,.task-col-follow-up,.task-col-amanah-follow-up){text-align:center;vertical-align:middle}
 #tasks .task-table :is(.task-col-path-owner,.task-col-follow-up,.task-col-amanah-follow-up) .task-overflow-text{text-align:center}
-#tasks .task-table thead th.task-col-amanah-follow-up{white-space:normal;line-height:1.5;height:56px!important;padding:8px 12px!important}
+#tasks .task-table thead th:is(.task-col-amanah-follow-up,.task-col-amanah-note){white-space:normal;line-height:1.5;height:56px!important;padding:8px 12px!important}
+#tasks .task-table .amanah-note-cell{display:flex;align-items:center;gap:8px;min-width:0}
+#tasks .task-table .amanah-note-cell .task-overflow-text{flex:1;min-width:0}
+#tasks .task-table .amanah-note-empty{flex:1;color:var(--muted)}
+.amanah-note-edit{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid rgba(167,139,250,.34);border-radius:8px;background:rgba(124,92,255,.10);color:#d8ccff;font-family:inherit;font-size:12px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap}
+.amanah-note-edit:hover{background:rgba(124,92,255,.2)}
+.amanah-note-edit:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.amanah-note-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11.5px;font-weight:700}
+.amanah-note-detail{margin-top:12px;padding:12px;border:1px solid rgba(124,92,255,.18);border-radius:12px;background:rgba(124,92,255,.06)}
+.amanah-note-detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.amanah-note-detail-head small{color:#a07dff;font-size:11px;font-weight:800}
+.amanah-note-detail p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;font-size:13px}
 #tasks .task-table-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;color:#9eacd0;font-size:13px}
 #tasks .task-table-toolbar button{box-sizing:border-box;width:auto;min-width:0;min-height:30px;height:32px;padding:4px 10px;border:1px solid rgba(167,139,250,.34);border-radius:9px;background:rgba(124,92,255,.10);color:#d8ccff;font-family:inherit;font-size:13px;line-height:1.2;font-weight:800;cursor:pointer}
 #tasks .task-table-toolbar button:hover{background:rgba(124,92,255,.18)}
 #tasks .task-table-toolbar button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 #tasks .task-table-card:not(.is-expanded) .task-table{width:100%;min-width:100%;table-layout:fixed}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(7),
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+9){display:none}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+10){display:none}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(1){width:90px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(2){width:280px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(3){width:120px}
@@ -1654,9 +1666,10 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(5){width:110px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(6){width:140px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:165px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:240px}
 @media(max-width:1100px){
   #tasks .task-table-toolbar{align-items:flex-start;flex-direction:column}
-  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1015px}
+  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1255px}
 }
 </style>
 <link rel="preload" as="image" href="/assets/mayadeen-logo-20261124.png" fetchpriority="high"/>
@@ -2063,7 +2076,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
         <div class="card task-table-card" id="taskTableCard">
           <table class="data-table task-table" id="taskTable">
             <thead><tr>
-              <th class="task-col-code">كود المهمة</th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up">مسؤول المتابعة<br>من الأمانة</th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
+              <th class="task-col-code">كود المهمة</th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up">مسؤول المتابعة<br>من الأمانة</th><th class="task-col-amanah-note">ملاحظة متابعة<br>الأمانة</th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -2991,6 +3004,7 @@ function applyPermissions(){
 }
 
 function canViewCompletionEvidence(){ return currentUser?.can_view_completion_evidence===true; }
+function canEditAmanahNote(){ return currentUser?.can_edit_amanah_note===true; }
 function syncTaskEvidenceColumn(){
   const row=document.querySelector('#taskTable thead tr');
   if(!row) return;
@@ -3382,6 +3396,7 @@ function normalizeRow(raw){
   const executionOwner=valueOf(raw,WBS_FIELD_ALIASES.executionOwner);
   const followUpOwner=String(valueOf(raw,WBS_FIELD_ALIASES.followUpOwner)||'').trim();
   const amanahFollowUpOwner=String(valueOf(raw,WBS_FIELD_ALIASES.amanahFollowUpOwner)||'').trim();
+  const amanahFollowUpNote=String(valueOf(raw,WBS_FIELD_ALIASES.amanahFollowUpNote)||'').trim();
   const taskType=String(valueOf(raw,WBS_FIELD_ALIASES.taskType)||'').trim();
   const originalStatus=String(valueOf(raw,WBS_FIELD_ALIASES.originalStatus)||status).trim();
   const lag=valueOf(raw,WBS_FIELD_ALIASES.lag);
@@ -3400,7 +3415,7 @@ function normalizeRow(raw){
   const record_type=String(valueOf(raw,['record_type'])||'').trim();
   const is_test=String(valueOf(raw,['is_test'])||'').trim();
   const progressDisplay=typeof raw.progress_display==='string'?raw.progress_display:(typeof raw._progress?.display==='string'?raw._progress.display:'');
-  const normalized={type,code,name,phase,rawPhase,mainPath,owner,ownerEmail,start,end,rawStart,rawEnd,actualStart:isoDate(rawActualStart),actualEnd:isoDate(rawActualEnd),rawActualStart,rawActualEnd,progress,progressDisplay,plannedDurationDays,sheetDelayDays,predecessor,dependencyType,approvalEntity,operationalDeliverable,executionOwner,followUpOwner,amanahFollowUpOwner,taskType,originalStatus,lag,lastUpdate,priority,criticalTask,isCritical,dataSource,evidence,version,notes,sheet_status:originalStatus||status,status:originalStatus||status,source:dataSource||source,record_type,is_test,_source:raw._source||dataSource||source,raw};
+  const normalized={type,code,name,phase,rawPhase,mainPath,owner,ownerEmail,start,end,rawStart,rawEnd,actualStart:isoDate(rawActualStart),actualEnd:isoDate(rawActualEnd),rawActualStart,rawActualEnd,progress,progressDisplay,plannedDurationDays,sheetDelayDays,predecessor,dependencyType,approvalEntity,operationalDeliverable,executionOwner,followUpOwner,amanahFollowUpOwner,amanahFollowUpNote,taskType,originalStatus,lag,lastUpdate,priority,criticalTask,isCritical,dataSource,evidence,version,notes,sheet_status:originalStatus||status,status:originalStatus||status,source:dataSource||source,record_type,is_test,_source:raw._source||dataSource||source,raw};
   normalized.computed_status=computeTaskStatus(normalized);
   normalized.delay_days=getTaskDelayDays(normalized);
   return normalized;
@@ -4597,6 +4612,7 @@ const WBS_FIELD_ALIASES={
   executionOwner:['مسؤول المسار','مسئول المسار','مسوول المسار','path_owner','track_owner','workstream_owner','جهة التنفيذ أو المالك','جهة التنفيذ','execution_owner','implementing_party','owner_entity','المالك'],
   followUpOwner:['مسؤول المتابعة','follow_up_owner','متابعة بواسطة'],
   amanahFollowUpOwner:['مسؤول المتابعه من الأمانه','مسؤول المتابعه من الأمانة','مسؤول المتابعه من الامانه','مسؤول المتابعه من الامانة','مسؤول المتابعة من الأمانة','مسؤول المتابعة من الأمانه','مسؤول المتابعة من الامانة','مسؤول المتابعة من الامانه','amanah_follow_up_owner','amanahFollowUpOwner'],
+  amanahFollowUpNote:['ملاحظة متابعة الأمانة','ملاحظة متابعة الأمانه','ملاحظة متابعة الامانة','ملاحظة متابعة الامانه','ملاحظه متابعة الأمانة','ملاحظه متابعه الامانه','ملاحظات متابعة الأمانة','amanah_follow_up_note','amanahFollowUpNote'],
   taskType:['نوع المهمة','task_type','نوع العمل'],
   originalStatus:['الحالة الأصلية','original_status','sheet_status'],
   computedStatus:['الحالة المحسوبة','computed_status'],
@@ -5341,6 +5357,7 @@ function openDetail(code){
   <div><small>نسبة الإنجاز</small><b class="task-progress-value" dir="ltr">${escapeHtml(formatTaskProgress(r))}</b></div>
   <div><small>ملاحظات</small><b>${escapeHtml(r.notes||'-')}</b></div>
 </div>
+${amanahNoteDetailHtml(r)}
 ${ownershipHtml(own)}
 ${depHtml}<button class="ops-primary-btn inquiry-task-btn" onclick="openInquiryComposer(${JSON.stringify(r.code)})">اسأل عن هذه المهمة</button>`; document.getElementById('modal').classList.add('active');}
 
@@ -5777,7 +5794,7 @@ function isOverdueTasksView(){
 }
 
 function taskMatchesTaskFilters(r,{query='',phase='',owner='',path='',status='',amanahFollowUp=''}={}){
-  const haystack=[r.code,r.name,r.mainPath,r.executionOwner,r.phase,r.taskType,r.owner,r.followUpOwner,r.amanahFollowUpOwner,r.operationalDeliverable,r.approvalEntity,r.predecessor,r.dependencyType,r.lag,r.plannedDurationDays,r.start,r.end,r.actualStart,r.actualEnd,r.sheet_status,r.computed_status,r.progress,r.evidence,r.priority,r.criticalTask,r.lastUpdate,r.dataSource].join(' ').toLowerCase();
+  const haystack=[r.code,r.name,r.mainPath,r.executionOwner,r.phase,r.taskType,r.owner,r.followUpOwner,r.amanahFollowUpOwner,r.amanahFollowUpNote,r.operationalDeliverable,r.approvalEntity,r.predecessor,r.dependencyType,r.lag,r.plannedDurationDays,r.start,r.end,r.actualStart,r.actualEnd,r.sheet_status,r.computed_status,r.progress,r.evidence,r.priority,r.criticalTask,r.lastUpdate,r.dataSource].join(' ').toLowerCase();
   if(query && !haystack.includes(query)) return false;
   if(phase&&r.phase!==phase) return false;
   if(path&&officialPathValue(r.mainPath)!==officialPathValue(path)) return false;
@@ -5787,6 +5804,61 @@ function taskMatchesTaskFilters(r,{query='',phase='',owner='',path='',status='',
   return true;
 }
 
+const AMANAH_NOTE_MAX_LENGTH=1000;
+let amanahNoteSaving=false;
+function amanahNoteEditButton(r,label){
+  if(!canEditAmanahNote()) return '';
+  const has=!!String(r.amanahFollowUpNote||'').trim();
+  const text=label||(has?'تعديل':'إضافة');
+  return `<button type="button" class="amanah-note-edit" data-task-id="${escapeHtml(r.code)}" aria-label="${has?'تعديل':'إضافة'} ملاحظة متابعة الأمانة للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}" onclick="event.stopPropagation();openAmanahNoteEditor(this.dataset.taskId)">${text}</button>`;
+}
+function amanahNoteCellHtml(r){
+  const note=String(r.amanahFollowUpNote||'').trim();
+  const text=note?taskOverflowText(note):'<span class="amanah-note-empty">—</span>';
+  return `<div class="amanah-note-cell">${text}${amanahNoteEditButton(r)}</div>`;
+}
+function amanahNoteDetailHtml(r){
+  const note=String(r.amanahFollowUpNote||'').trim();
+  if(!note&&!canEditAmanahNote()) return '';
+  return `<div class="amanah-note-detail"><div class="amanah-note-detail-head"><small>ملاحظة متابعة الأمانة</small>${amanahNoteEditButton(r)}</div><p>${note?escapeHtml(note):'<span style="color:var(--muted)">لا توجد ملاحظة.</span>'}</p></div>`;
+}
+function findTaskRecordsByCode(code){
+  const key=String(code);
+  return [...new Set([...(rows||[]),...(tasks||[])])].filter(t=>String(t.code)===key);
+}
+function openAmanahNoteEditor(code){
+  if(!canEditAmanahNote()) return;
+  const task=findTaskRecordsByCode(code)[0]; if(!task) return;
+  const modal=document.getElementById('modal'),content=document.getElementById('modalContent'),box=modal?.querySelector('.modal-box'); if(!modal||!content||!box) return;
+  const note=String(task.amanahFollowUpNote||'');
+  content.innerHTML=`<h2>ملاحظة متابعة الأمانة</h2><div class="note">${escapeHtml(stripHoldMark(task.code)||'')} — ${escapeHtml(stripHoldMark(task.name)||'')}</div><div class="escalation-preview-form"><label for="amanah-note-input">الملاحظة<textarea id="amanah-note-input" rows="6" maxlength="${AMANAH_NOTE_MAX_LENGTH}" placeholder="اكتب ملاحظة المتابعة…">${escapeHtml(note)}</textarea></label><div class="amanah-note-meta"><span>تُحفظ في عمود «ملاحظة متابعة الأمانة» في الشيت.</span><span id="amanah-note-count" dir="ltr">${note.length} / ${AMANAH_NOTE_MAX_LENGTH}</span></div></div><div id="amanah-note-error" class="escalation-preview-error" role="alert"></div><div class="escalation-preview-actions"><button type="button" class="escalation-cancel-btn" onclick="closeModal()">إلغاء</button><button type="button" id="amanah-note-save" class="escalation-submit-btn" data-task-id="${escapeHtml(task.code)}" onclick="saveAmanahNote(this.dataset.taskId)">حفظ</button></div>`;
+  box.classList.add('escalation-preview-modal'); modal.classList.add('active');
+  const input=document.getElementById('amanah-note-input');
+  if(input){
+    input.addEventListener('input',()=>{const c=document.getElementById('amanah-note-count'); if(c) c.textContent=`${input.value.length} / ${AMANAH_NOTE_MAX_LENGTH}`;});
+    input.focus(); input.setSelectionRange(input.value.length,input.value.length);
+  }
+}
+async function saveAmanahNote(code){
+  const btn=document.getElementById('amanah-note-save'); if(!btn||btn.disabled||amanahNoteSaving) return;
+  const input=document.getElementById('amanah-note-input'); const err=document.getElementById('amanah-note-error');
+  const setErr=m=>{ if(err){ err.textContent=m||''; err.style.display=m?'block':'none'; } };
+  const note=String(input?.value||'').trim(); setErr('');
+  if(note.length>AMANAH_NOTE_MAX_LENGTH) return setErr(`الحد الأقصى ${AMANAH_NOTE_MAX_LENGTH} حرف.`);
+  amanahNoteSaving=true; btn.disabled=true; btn.textContent='جارٍ الحفظ...';
+  try{
+    const res=await postApi(getConfiguredApiUrl(),{action:'update_amanah_follow_up_note',task_code:code,note});
+    const data=await res.json();
+    if(!data.ok) throw new Error(data.message||data.error||'failed');
+    const saved=String(data.data?.note??note);
+    findTaskRecordsByCode(code).forEach(t=>{ t.amanahFollowUpNote=saved; if(t.raw&&typeof t.raw==='object') t.raw[data.data?.header||'ملاحظة متابعة الأمانة']=saved; });
+    closeModal(); showAppToast('تم حفظ ملاحظة متابعة الأمانة.'); applyFilters();
+  }catch(e){
+    const msg=String(e?.message||'');
+    btn.disabled=false; btn.textContent='حفظ';
+    setErr(/[؀-ۿ]/.test(msg)?msg.replace(/^Forbidden:\s*/,''):sanitizeUserError(e,'تعذر حفظ الملاحظة. حاول مرة أخرى.'));
+  }finally{ amanahNoteSaving=false; }
+}
 function toggleTaskTableDetails(forceExpanded){
   const card=document.getElementById('taskTableCard');
   const button=document.getElementById('taskTableViewToggle');
@@ -5843,7 +5915,7 @@ function applyFilters(){
   if(!tbody) return;
   if(!data.length){
     const emptyMsg=taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
-    const visibleColumns=(canViewCompletionEvidence()?14:13)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0);
+    const visibleColumns=(canViewCompletionEvidence()?15:14)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0);
     tbody.innerHTML=`<tr><td colspan="${visibleColumns}" style="text-align:center;padding:36px 20px;color:var(--muted);font-size:var(--fs-body);background:rgba(255,255,255,.025);border-radius:10px">${emptyMsg}</td></tr>`;
     return;
   }
@@ -5855,7 +5927,7 @@ function applyFilters(){
     const showEscalate=canEscalateOverdueTask()&&isOverdueTasksView()&&isTaskStatusOverdue(r);
     const holdDash='<span class="hold-dash" tabindex="0" aria-label="يُحدد بعد اعتماد موعد التدشين">—</span>';
     return `<tr onclick="openDetail(${JSON.stringify(r.code)})"${onHold?' class="task-hold"':''}>
-      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
+      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
     </tr>`;
   }).join('');
   initTaskOverflowTooltips();
