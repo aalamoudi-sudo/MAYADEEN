@@ -258,43 +258,70 @@ function buildDashboardData_(session) {
 // below feed the existing urgent/action/risk cards.  Do not implement this by
 // calling buildDashboardData_ and trimming its response; that would retain the
 // Sheets latency this endpoint is intended to remove.
-function buildDashboardHomeData_(session) {
-  const startedAt = new Date();
-  const profile = { spreadsheet_open_ms: 0, datasets: [] };
+function readDashboardHomeBundle_(profile) {
   const openStartedAt = new Date().getTime();
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
   profile.spreadsheet_open_ms = new Date().getTime() - openStartedAt;
   const taskRead = timedDashboardOperation_(profile, 'wbs', function() { return readOfficialWbsTasks_(spreadsheet); });
-  const rows = projectVisibleRows_(taskRead.rows);
-  const statusChanges = getWbsStatusChangesToday_(spreadsheet, taskRead.rows);
+  return {
+    task_rows: taskRead.rows,
+    task_headers: taskRead.headers,
+    diagnostics: taskRead.diagnostics,
+    status_changes: getWbsStatusChangesToday_(spreadsheet, taskRead.rows),
+    approvals: timedDashboardOperation_(profile, 'approvals', function() { return getApprovalRows_(spreadsheet); }),
+    assignments: timedDashboardOperation_(profile, 'assignments', function() { return getAssignmentRows_(spreadsheet); }),
+    urgent_tasks: timedDashboardOperation_(profile, 'urgent_tasks', function() { return getUrgentTaskRows_(spreadsheet); }),
+    decision_log: timedDashboardOperation_(profile, 'decisions', function() { return getDecisionRows_(spreadsheet); }),
+    risk_governance: timedDashboardOperation_(profile, 'risk_governance', function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.riskGovernanceSheetName); }),
+    built_at: new Date().toISOString()
+  };
+}
+
+// options.fresh: تجاوز الذاكرة المؤقتة وإعادة القراءة من الشيت.
+// options.cacheOnly: لا تقرأ الشيت؛ أرجع null إذا لم تكن النسخة الجاهزة موجودة.
+function buildDashboardHomeData_(session, options) {
+  options = options || {};
+  const startedAt = new Date();
+  const profile = { spreadsheet_open_ms: 0, datasets: [], cache: 'miss' };
+  let bundle = null;
+  if (!options.fresh) {
+    try { bundle = dashCacheGet_('home_bundle'); } catch (err) { Logger.log('[dash_cache] read failed: ' + err); }
+  }
+  if (bundle) {
+    profile.cache = 'hit';
+  } else {
+    if (options.cacheOnly) return null;
+    bundle = cachedDashboardRead_('home_bundle', true, function() { return readDashboardHomeBundle_(profile); });
+  }
+  const rows = projectVisibleRows_(bundle.task_rows);
   const response = {
     ok: true,
     api_version: '2026-09-lazy-dashboard-v1',
     generated_at: new Date().toISOString(),
     user: safeUser_(session),
     rows: filterTaskEvidenceForSession_(rows, session),
-    task_headers: filterTaskEvidenceHeadersForSession_(taskRead.headers, session),
-    status_change_tracking_available: statusChanges.available,
-    completed_status_changes_today: statusChanges.events,
-    approvals: projectVisibleRows_(timedDashboardOperation_(profile, 'approvals', function() { return getApprovalRows_(spreadsheet); })),
-    assignments: projectVisibleRows_(timedDashboardOperation_(profile, 'assignments', function() { return getAssignmentRows_(spreadsheet); })),
-    urgent_tasks: projectVisibleRows_(timedDashboardOperation_(profile, 'urgent_tasks', function() { return getUrgentTaskRows_(spreadsheet); })),
-    decision_log: projectVisibleRows_(timedDashboardOperation_(profile, 'decisions', function() { return getDecisionRows_(spreadsheet); })),
-    risk_governance: projectVisibleRows_(timedDashboardOperation_(profile, 'risk_governance', function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.riskGovernanceSheetName); }))
+    task_headers: filterTaskEvidenceHeadersForSession_(bundle.task_headers, session),
+    status_change_tracking_available: bundle.status_changes.available,
+    completed_status_changes_today: bundle.status_changes.events,
+    approvals: projectVisibleRows_(bundle.approvals),
+    assignments: projectVisibleRows_(bundle.assignments),
+    urgent_tasks: projectVisibleRows_(bundle.urgent_tasks),
+    decision_log: projectVisibleRows_(bundle.decision_log),
+    risk_governance: projectVisibleRows_(bundle.risk_governance)
   };
-  response.sync_meta = Object.assign({}, taskRead.diagnostics, {
+  response.sync_meta = Object.assign({}, bundle.diagnostics, {
     sync_version: Utilities.getUuid(), sync_started_at: startedAt.toISOString(),
     sync_finished_at: new Date().toISOString(), duration_ms: new Date().getTime() - startedAt.getTime(),
-    last_sync_at: Utilities.formatDate(new Date(), KAG_CONFIG.timezone, 'yyyy-MM-dd HH:mm:ss'),
-    rows_read: rows.length, source_rows_read: taskRead.rows.length, valid_task_count: rows.length,
+    last_sync_at: Utilities.formatDate(new Date(bundle.built_at || startedAt), KAG_CONFIG.timezone, 'yyyy-MM-dd HH:mm:ss'),
+    data_built_at: bundle.built_at || null, cache_status: profile.cache,
+    rows_read: rows.length, source_rows_read: bundle.task_rows.length, valid_task_count: rows.length,
     payload_task_total: rows.length, home_task_total: rows.length, visibility_scope: 'project',
     path_scope_applied: 'none', connection_status: 'connected', performance: profile
   });
-  response.sync_meta.response_bytes = Utilities.newBlob(JSON.stringify(response)).getBytes().length;
   return response;
 }
 
-function buildDashboardSectionData_(session, pageId, requestedDatasets) {
+function buildDashboardSectionData_(session, pageId, requestedDatasets, fresh) {
   const sectionStartedAt = new Date().getTime();
   const plans = {
     approvals: ['approvals', 'approval_chain'], decisions: ['decisions'], risksMgmt: ['risk_governance'],
@@ -317,27 +344,28 @@ function buildDashboardSectionData_(session, pageId, requestedDatasets) {
     ? requestedDatasets.map(String).filter(function(name, index, values) { return allowed.indexOf(name) !== -1 && values.indexOf(name) === index; })
     : allowed;
   if (!requested.length) return { ok: true, user: safeUser_(session), page_id: pageId, datasets: {}, generated_at: new Date().toISOString() };
-  const profile = { spreadsheet_open_ms: 0, datasets: [] }, openedAt = new Date().getTime();
-  const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-  profile.spreadsheet_open_ms = new Date().getTime() - openedAt;
+  const profile = { spreadsheet_open_ms: 0, datasets: [] };
+  let openedSpreadsheet = null;
+  // يُفتح الشيت فقط عند الحاجة؛ عند وجود النسخة الجاهزة لا نفتحه أصلاً.
+  function ss_() { if (!openedSpreadsheet) { const openedAt = new Date().getTime(); openedSpreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID); profile.spreadsheet_open_ms = new Date().getTime() - openedAt; } return openedSpreadsheet; }
   let taskRead = null, employeeMaster = null, criticalPath = null;
-  function tasks() { if (!taskRead) taskRead = timedDashboardOperation_(profile, 'wbs', function() { return readOfficialWbsTasks_(spreadsheet); }); return projectVisibleRows_(taskRead.rows); }
-  function employees() { if (!employeeMaster) employeeMaster = getEmployeeMasterRows_(spreadsheet); return employeeMaster; }
-  function critical() { if (!criticalPath) criticalPath = buildCriticalPathAnalysis_(spreadsheet, tasks()); return criticalPath; }
+  function tasks() { if (!taskRead) taskRead = timedDashboardOperation_(profile, 'wbs', function() { return cachedDashboardRead_('wbs_read', fresh, function() { return readOfficialWbsTasks_(ss_()); }); }); return projectVisibleRows_(taskRead.rows); }
+  function employees() { if (!employeeMaster) employeeMaster = getEmployeeMasterRows_(ss_()); return employeeMaster; }
+  function critical() { if (!criticalPath) criticalPath = buildCriticalPathAnalysis_(ss_(), tasks()); return criticalPath; }
   const readers = {
-    approvals: function() { return getApprovalRows_(spreadsheet); }, approval_chain: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.approvalChainSheetName); },
-    escalation_chain: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.escalationChainSheetName); }, escalations: function() { return deduplicateEscalationsById_(getExistingEscalationRows_(spreadsheet)); },
-    task_escalations: function() { return getTaskEscalationRows_(spreadsheet); }, risk_governance: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.riskGovernanceSheetName); },
-    assignments: function() { return getAssignmentRows_(spreadsheet); }, meetings: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.meetingsSheetName); },
-    commitments: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.commitmentsSheetName); }, files: function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.filesSheetName); },
-    urgent_tasks: function() { return getUrgentTaskRows_(spreadsheet); }, decisions: function() { return getDecisionRows_(spreadsheet); },
-    baseline_management: function() { return buildBaselineManagement_(spreadsheet, tasks()); }, raci_matrix: function() { return buildRaciMatrix_(spreadsheet, tasks(), employees()); },
-    critical_path: critical, employee_workload: function() { return buildEmployeeWorkload_(spreadsheet, tasks(), employees(), critical()); },
-    data_quality: function() { return buildDataQualityCenter_(spreadsheet, tasks(), employees(), critical()); }
+    approvals: function() { return getApprovalRows_(ss_()); }, approval_chain: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.approvalChainSheetName); },
+    escalation_chain: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.escalationChainSheetName); }, escalations: function() { return deduplicateEscalationsById_(getExistingEscalationRows_(ss_())); },
+    task_escalations: function() { return getTaskEscalationRows_(ss_()); }, risk_governance: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.riskGovernanceSheetName); },
+    assignments: function() { return getAssignmentRows_(ss_()); }, meetings: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.meetingsSheetName); },
+    commitments: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.commitmentsSheetName); }, files: function() { return getExistingRegisterRows_(ss_(), KAG_CONFIG.filesSheetName); },
+    urgent_tasks: function() { return getUrgentTaskRows_(ss_()); }, decisions: function() { return getDecisionRows_(ss_()); },
+    baseline_management: function() { return buildBaselineManagement_(ss_(), tasks()); }, raci_matrix: function() { return buildRaciMatrix_(ss_(), tasks(), employees()); },
+    critical_path: critical, employee_workload: function() { return buildEmployeeWorkload_(ss_(), tasks(), employees(), critical()); },
+    data_quality: function() { return buildDataQualityCenter_(ss_(), tasks(), employees(), critical()); }
   };
   const datasets = {};
   requested.forEach(function(name) {
-    const value = timedDashboardOperation_(profile, name, readers[name]);
+    const value = timedDashboardOperation_(profile, name, function() { return cachedDashboardRead_('section:' + name, fresh, readers[name]); });
     datasets[name] = Array.isArray(value) ? projectVisibleRows_(value) : value;
   });
   return { ok: true, api_version: '2026-09-lazy-dashboard-v1', user: safeUser_(session), page_id: pageId, datasets: datasets, generated_at: new Date().toISOString(), section_meta: { duration_ms: new Date().getTime() - sectionStartedAt, dataset_count: requested.length, performance: profile } };
@@ -502,6 +530,100 @@ function scopeEndpointRows_(rows, session) {
   return projectVisibleRows_(rows);
 }
 
+// ===== ذاكرة مؤقتة للوحة (Dashboard cache) =====
+// القراءة من Google Sheets هي أبطأ جزء. نحفظ نسخة مضغوطة من البيانات في
+// CacheService لمدة قصيرة، وتُلغى فور أي تعديل (من اللوحة أو يدويًا في الشيت).
+const DASH_CACHE_TTL_SECONDS = 600;
+const DASH_CACHE_CHUNK_CHARS = 90000;
+const DASH_CACHE_MAX_CHUNKS = 60;
+const DASH_CACHE_VERSION_KEY = 'dash-cache-version';
+
+function dashCache_() {
+  try { return CacheService.getScriptCache(); } catch (err) { return null; }
+}
+
+function dashCacheVersion_(cache) {
+  let version = cache.get(DASH_CACHE_VERSION_KEY);
+  if (!version) {
+    version = Utilities.getUuid().slice(0, 8);
+    cache.put(DASH_CACHE_VERSION_KEY, version, 21600);
+  }
+  return version;
+}
+
+function invalidateDashboardCache_() {
+  const cache = dashCache_();
+  if (!cache) return;
+  try { cache.put(DASH_CACHE_VERSION_KEY, Utilities.getUuid().slice(0, 8), 21600); } catch (err) {}
+}
+
+function dashCacheKey_(version, name) { return 'dash:' + version + ':' + name; }
+
+function dashCacheGet_(name, version) {
+  const cache = dashCache_();
+  if (!cache) return null;
+  version = version || dashCacheVersion_(cache);
+  const base = dashCacheKey_(version, name);
+  const count = Number(cache.get(base + ':n') || 0);
+  if (!count) return null;
+  const keys = [];
+  for (let i = 0; i < count; i++) keys.push(base + ':' + i);
+  const parts = cache.getAll(keys);
+  let encoded = '';
+  for (let i = 0; i < count; i++) {
+    const part = parts[base + ':' + i];
+    if (!part) return null;
+    encoded += part;
+  }
+  const gz = Utilities.newBlob(Utilities.base64Decode(encoded), 'application/x-gzip');
+  return JSON.parse(Utilities.ungzip(gz).getDataAsString('UTF-8'));
+}
+
+function dashCachePut_(name, value, version) {
+  const cache = dashCache_();
+  if (!cache) return false;
+  version = version || dashCacheVersion_(cache);
+  const gz = Utilities.gzip(Utilities.newBlob(JSON.stringify(value), 'application/json'));
+  const encoded = Utilities.base64Encode(gz.getBytes());
+  const count = Math.ceil(encoded.length / DASH_CACHE_CHUNK_CHARS);
+  if (count > DASH_CACHE_MAX_CHUNKS) { Logger.log('[dash_cache] skipped ' + name + ': too large'); return false; }
+  const base = dashCacheKey_(version, name);
+  const map = {};
+  for (let i = 0; i < count; i++) map[base + ':' + i] = encoded.slice(i * DASH_CACHE_CHUNK_CHARS, (i + 1) * DASH_CACHE_CHUNK_CHARS);
+  cache.putAll(map, DASH_CACHE_TTL_SECONDS);
+  cache.put(base + ':n', String(count), DASH_CACHE_TTL_SECONDS);
+  return true;
+}
+
+// يقرأ من النسخة الجاهزة، وإلا يقرأ من الشيت ويحفظ النتيجة. الإصدار يُلتقط قبل
+// القراءة، فلو حصل تعديل أثناءها لا تُحفظ نسخة قديمة تحت الإصدار الجديد.
+function cachedDashboardRead_(name, fresh, reader) {
+  const cache = dashCache_();
+  const version = cache ? dashCacheVersion_(cache) : '';
+  if (cache && !fresh) {
+    try { const hit = dashCacheGet_(name, version); if (hit !== null) return hit; } catch (err) { Logger.log('[dash_cache] read ' + name + ': ' + err); }
+  }
+  const value = reader();
+  if (cache) { try { dashCachePut_(name, value, version); } catch (err) { Logger.log('[dash_cache] write ' + name + ': ' + err); } }
+  return value;
+}
+
+// يُشغَّل كل 5 دقائق ليبقى الكاش جاهزًا فلا ينتظر أي مستخدم قراءة الشيت.
+function warmDashboardCache() {
+  const profile = { spreadsheet_open_ms: 0, datasets: [] };
+  cachedDashboardRead_('home_bundle', true, function() { return readDashboardHomeBundle_(profile); });
+  Logger.log('[dash_cache] warmed ' + JSON.stringify(profile));
+}
+
+// شغّليها مرة واحدة يدويًا من محرر Apps Script لتفعيل التسخين التلقائي.
+function installDashboardCacheWarmer() {
+  ScriptApp.getProjectTriggers().forEach(function(trigger) {
+    if (trigger.getHandlerFunction() === 'warmDashboardCache') ScriptApp.deleteTrigger(trigger);
+  });
+  ScriptApp.newTrigger('warmDashboardCache').timeBased().everyMinutes(5).create();
+  warmDashboardCache();
+}
+
 function timedDashboardOperation_(profile, name, operation) {
   const startedAt = new Date().getTime();
   const result = operation();
@@ -547,7 +669,22 @@ function saveWeeklyPendingSnapshot_(payload) {
   }
 }
 
+// أي إجراء غير هذه القراءات قد يغيّر بيانات اللوحة، فيُلغى بعده الكاش.
+const DASHBOARD_READ_ONLY_ACTIONS = ['auth_login', 'auth_session', 'data_sync', 'dashboard_home', 'dashboard_section',
+  'get_event_sites', 'get_content_matrix', 'get_content_item_details', 'get_guest_journeys', 'get_guest_journey_details',
+  'get_assets_gifts', 'get_asset_gift_details', 'supervisor_draft_preview', 'task_assignment_preview', 'code_migration_report',
+  'weekly_pending_snapshot', 'slack_test'];
+
 function doPost(e) {
+  const output = doPostRouter_(e);
+  try {
+    const action = String((parseBody_(e) || {}).action || '');
+    if (action && DASHBOARD_READ_ONLY_ACTIONS.indexOf(action) === -1 && action.indexOf('inquiry_') !== 0) invalidateDashboardCache_();
+  } catch (ignored) {}
+  return output;
+}
+
+function doPostRouter_(e) {
   try {
     const payload = parseBody_(e);
     if (payload.action === 'auth_login') {
@@ -565,7 +702,12 @@ function doPost(e) {
         audit_ms: finishedAt - sessionAt,
         total_ms: finishedAt - startedAt
       };
-      return json_({ ok: true, user: safeUser_(user), session_token: session.token, expires_at: session.expires_at, auth_meta: authProfile });
+      const loginBody = { ok: true, user: safeUser_(user), session_token: session.token, expires_at: session.expires_at, auth_meta: authProfile };
+      // إذا كانت نسخة الرئيسية جاهزة، نرسلها مع الدخول فتظهر اللوحة دون طلب ثانٍ.
+      if (payload.include_home === 'cached') {
+        try { const home = buildDashboardHomeData_(safeUser_(user), { cacheOnly: true }); if (home) loginBody.home = home; } catch (err) { Logger.log('[dash_cache] login home skipped: ' + err); }
+      }
+      return json_(loginBody);
     }
 
     // Inquiry module owns its optimized session/profile context and still calls
@@ -582,7 +724,11 @@ function doPost(e) {
     // Lightweight authoritative bootstrap: refreshes user roles from the access
     // matrix without loading dashboard data or exposing it before auth resolves.
     if (payload.action === 'auth_session') {
-      return json_({ ok: true, api_version: '2026-09-auth-session-v2', user: safeUser_(session), auth_meta: authProfile });
+      const sessionBody = { ok: true, api_version: '2026-09-auth-session-v2', user: safeUser_(session), auth_meta: authProfile };
+      if (payload.include_home === 'cached') {
+        try { const home = buildDashboardHomeData_(session, { cacheOnly: true }); if (home) sessionBody.home = home; } catch (err) { Logger.log('[dash_cache] session home skipped: ' + err); }
+      }
+      return json_(sessionBody);
     }
 
     if (payload.action === 'weekly_pending_snapshot') {
@@ -596,11 +742,11 @@ function doPost(e) {
 
     if (payload.action === 'dashboard_home') {
       requireExecutiveBoardRequestAccess_(session, payload);
-      return json_(buildDashboardHomeData_(session));
+      return json_(buildDashboardHomeData_(session, { fresh: payload.fresh === true }));
     }
 
     if (payload.action === 'dashboard_section') {
-      return json_(buildDashboardSectionData_(session, payload.page_id, payload.datasets));
+      return json_(buildDashboardSectionData_(session, payload.page_id, payload.datasets, payload.fresh === true));
     }
 
     if (String(payload.page_id || payload.page || payload.target_page || '').trim() === 'executiveBoard') {
@@ -1299,6 +1445,8 @@ function isCompletedStatusValue_(value) {
 
 // Simple onEdit trigger: records every single-cell status transition in WBS.
 function onEdit(e) {
+  // أي تعديل يدوي في الشيت يلغي النسخة الجاهزة للوحة.
+  try { invalidateDashboardCache_(); } catch (ignored) {}
   if (!e || !e.range) return;
   const range = e.range;
   const sheet = range.getSheet();
