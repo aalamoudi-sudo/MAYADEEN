@@ -1418,3 +1418,4 @@
 :root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:hover,:root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:focus-visible{background:var(--lm-brand-soft)}
 :root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:focus-visible{box-shadow:var(--lm-ring)}
 :root[data-theme="light"] #tasks .task-table .amanah-note-add,:root[data-theme="light"] #tasks .task-table .amanah-note-pen{color:var(--lm-brand)}
+:root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) :is(.amanah-note-add,.amanah-note-pen){color:var(--lm-brand-hover)}

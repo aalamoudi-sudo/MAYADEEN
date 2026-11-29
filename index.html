@@ -1647,12 +1647,12 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table .amanah-note-cell.is-editable{margin:-6px -8px;padding:6px 8px;min-height:34px;border-radius:9px;cursor:pointer;transition:background .15s ease}
 #tasks .task-table .amanah-note-cell.is-editable:hover,#tasks .task-table .amanah-note-cell.is-editable:focus-visible{background:rgba(124,92,255,.14);outline:none}
 #tasks .task-table .amanah-note-cell.is-editable:focus-visible{box-shadow:0 0 0 2px rgba(167,139,250,.8)}
-#tasks .task-table .amanah-note-add{display:none;align-items:center;gap:6px;color:#d8ccff;font-size:12.5px;font-weight:800}
-#tasks .task-table .amanah-note-pen{display:inline-flex;flex:0 0 auto;color:#d8ccff;opacity:0;transition:opacity .15s ease}
-#tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) .amanah-note-pen{opacity:1}
-#tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) .amanah-note-empty{display:none}
-#tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) .amanah-note-add{display:inline-flex}
-@media (hover:none){#tasks .task-table .amanah-note-pen{opacity:1}#tasks .task-table .amanah-note-cell.is-editable .amanah-note-empty{display:none}#tasks .task-table .amanah-note-cell.is-editable .amanah-note-add{display:inline-flex}}
+#tasks .task-table .amanah-note-add{display:inline-flex;align-items:center;gap:6px;color:#b9a8ff;font-size:12.5px;font-weight:800}
+#tasks .task-table .amanah-note-add-label{display:none}
+#tasks .task-table .amanah-note-pen{display:inline-flex;flex:0 0 auto;color:#b9a8ff}
+#tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) :is(.amanah-note-add,.amanah-note-pen){color:#e4dcff}
+#tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) .amanah-note-add-label{display:inline}
+@media (hover:none){#tasks .task-table .amanah-note-add-label{display:inline}}
 .amanah-note-edit{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 10px;border:1px solid rgba(167,139,250,.34);border-radius:8px;background:rgba(124,92,255,.10);color:#d8ccff;font-family:inherit;font-size:12px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap}
 .amanah-note-edit:hover{background:rgba(124,92,255,.2)}
 .amanah-note-edit:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
@@ -5817,7 +5817,7 @@ function amanahNoteCellHtml(r){
   const label=`${note?'تعديل':'إضافة'} ملاحظة متابعة الأمانة للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}`;
   const body=note
     ?`${taskOverflowText(note)}<span class="amanah-note-pen">${AMANAH_PENCIL_SVG}</span>`
-    :`<span class="amanah-note-empty">—</span><span class="amanah-note-add">${AMANAH_PENCIL_SVG}<span>إضافة</span></span>`;
+    :`<span class="amanah-note-add">${AMANAH_PENCIL_SVG}<span class="amanah-note-add-label">إضافة</span></span>`;
   return `<div class="amanah-note-cell is-editable${note?' has-note':''}" role="button" tabindex="0" data-task-id="${code}" aria-label="${label}" title="${note?'تعديل الملاحظة':'إضافة ملاحظة'}" onclick="event.stopPropagation();openAmanahNoteEditor(this.dataset.taskId)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();openAmanahNoteEditor(this.dataset.taskId)}">${body}</div>`;
 }
 function amanahNoteDetailHtml(r){
