@@ -1415,3 +1415,6 @@
 :root[data-theme="light"] .amanah-note-detail-head small{color:var(--lm-brand)}
 :root[data-theme="light"] .amanah-note-detail p{color:var(--lm-text)}
 :root[data-theme="light"] .amanah-note-meta{color:var(--lm-text3)}
+:root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:hover,:root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:focus-visible{background:var(--lm-brand-soft)}
+:root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:focus-visible{box-shadow:var(--lm-ring)}
+:root[data-theme="light"] #tasks .task-table .amanah-note-add,:root[data-theme="light"] #tasks .task-table .amanah-note-pen{color:var(--lm-brand)}
