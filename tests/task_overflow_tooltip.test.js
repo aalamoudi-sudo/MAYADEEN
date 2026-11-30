@@ -5,7 +5,7 @@ const test = require('node:test');
 const html = fs.readFileSync(new URL('../index.html', `file://${__filename}`), 'utf8');
 
 test('task text uses a reusable custom tooltip instead of native titles', () => {
-  const rows = html.slice(html.indexOf('return `<tr onclick="openDetail('), html.indexOf("}).join('');", html.indexOf('return `<tr onclick="openDetail(')));
+  const rows = html.slice(html.indexOf('return `<tr onclick="openDetail('), html.indexOf("</tr>`;", html.indexOf('return `<tr onclick="openDetail(')));
   assert.match(rows, /taskOverflowText\(r\.name\)/);
   assert.match(rows, /taskOverflowText\(r\.followUpOwner\)/);
   assert.doesNotMatch(rows, /title=/);
@@ -13,7 +13,7 @@ test('task text uses a reusable custom tooltip instead of native titles', () => 
 
 test('tooltip eligibility is based on measured overflow and clipped items alone are focusable', () => {
   assert.match(html, /el\.scrollWidth>el\.clientWidth\+1/);
-  assert.match(html, /if\(clipped\) el\.tabIndex=0/);
+  assert.match(html, /if\(clipped\[i\]\) el\.tabIndex=0/);
   assert.match(html, /else\{ el\.removeAttribute\('tabindex'\)/);
   assert.match(html, /new ResizeObserver\(refreshTaskOverflowState\)/);
 });

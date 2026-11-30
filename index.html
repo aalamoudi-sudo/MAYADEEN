@@ -2126,7 +2126,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
         <!-- KPI STATUS BAR -->
         <div class="kpi-grid" id="kpis2" style="margin-bottom:16px"></div>
         <div class="filters">
-          <input id="searchTask" placeholder="ابحث في المهام..." oninput="applyFilters()"/>
+          <input id="searchTask" placeholder="ابحث في المهام..." oninput="applyFiltersDebounced()"/>
           <select id="filterPhase" onchange="applyFilters()"><option value="">كل المراحل</option></select>
           <select id="filterPath" onchange="applyFilters()"><option value="">كل المسارات الرسمية</option></select>
           <select id="filterOwner" onchange="applyFilters()"><option value="">كل المسؤولين</option></select>
@@ -2750,12 +2750,16 @@ function scheduleTaskTooltipOpen(anchor){
 }
 function scheduleTaskTooltipClose(){ clearTimeout(taskTooltipOpenTimer); clearTimeout(taskTooltipCloseTimer); taskTooltipCloseTimer=setTimeout(closeTaskTooltip,90); }
 function refreshTaskOverflowState(){
-  requestAnimationFrame(()=>document.querySelectorAll('#taskTable [data-task-tooltip]').forEach(el=>{
-    const clipped=el.scrollWidth>el.clientWidth+1;
-    el.classList.toggle('is-clipped',clipped);
-    if(clipped) el.tabIndex=0;
-    else{ el.removeAttribute('tabindex'); if(taskTooltipAnchor===el) closeTaskTooltip(); }
-  }));
+  requestAnimationFrame(()=>{
+    const els=[...document.querySelectorAll('#taskTable [data-task-tooltip]')];
+    // نقرأ كل المقاسات أولًا ثم نكتب، حتى لا يعيد المتصفح حساب الصفحة مع كل عنصر.
+    const clipped=els.map(el=>el.scrollWidth>el.clientWidth+1);
+    els.forEach((el,i)=>{
+      el.classList.toggle('is-clipped',clipped[i]);
+      if(clipped[i]) el.tabIndex=0;
+      else{ el.removeAttribute('tabindex'); if(taskTooltipAnchor===el) closeTaskTooltip(); }
+    });
+  });
 }
 function initTaskOverflowTooltips(){
   if(taskTooltipInitialized) return; taskTooltipInitialized=true;
@@ -3183,7 +3187,8 @@ async function login(){
     try{ await loadExternalFromCache(cachedHome); }catch(e){console.warn('[Cache] cached dashboard render failed',e);}
     prefetchedHomeResponse=null;
     setCachedHomeStatus(cachedHome,true);
-    nextSyncAllowedAt=0; forceFreshHomeSync=true;
+    // لا نتجاوز كاش الخادم هنا: الكاش يُلغى تلقائيًا عند أي تعديل ويتجدد كل 5 دقائق.
+    nextSyncAllowedAt=0;
     loadExternal(false).catch(e=>console.warn('Background data refresh failed after login',e));
   }else{
     setSyncLoadingState();
@@ -3278,7 +3283,7 @@ async function bootstrapSession(){
       currentUser=authState.user; MayadeenAuth.write(sessionStorage,authState); applyPermissions();
       if(syncRequestInFlight){try{await syncRequestInFlight;}catch(_){}}
       await new Promise(r=>setTimeout(r,0)); // انتظر تنظيف syncRequestInFlight
-      nextSyncAllowedAt=0; forceFreshHomeSync=true; loadExternal(false).catch(e=>console.warn('Refresh data sync failed',e));
+      nextSyncAllowedAt=0; loadExternal(false).catch(e=>console.warn('Refresh data sync failed',e));
     }catch(e){
       console.warn('[Auth] session bootstrap failed',e); MayadeenAuth.clear(sessionStorage);
       dispatchAuth({type:'FAILURE',error:sanitizeUserError(e,'تعذر التحقق من الجلسة. سجّل الدخول مرة أخرى.')});
@@ -4838,7 +4843,15 @@ function computeTaskStatus(task){
   if(isTaskOverdue(task)) return `${sheetStatus} - متأخرة`;
   return sheetStatus;
 }
-function classifyStatus(r){return computeTaskStatus(r);}
+// الحالة تُحسب مرة لكل مهمة في الدقيقة بدل تكرارها عشرات المرات أثناء الفلترة والرسم.
+function classifyStatus(r){
+  if(!r||typeof r!=='object') return computeTaskStatus(r);
+  const bucket=Math.floor(Date.now()/60000);
+  if(r.__statusBucket===bucket&&r.__status!==undefined) return r.__status;
+  const status=computeTaskStatus(r);
+  try{ Object.defineProperty(r,'__status',{value:status,writable:true,configurable:true,enumerable:false}); Object.defineProperty(r,'__statusBucket',{value:bucket,writable:true,configurable:true,enumerable:false}); }catch(_){}
+  return status;
+}
 // Display wording only: preserve the canonical status used by filters and calculations.
 function taskStatusDisplayLabel(status){return status==='معلّقة لحين الموعد'?'مرتبطة بموعد التدشين':status;}
 // المهام التي عليها علامة * في كودها أو اسمها بالشيت معلّقة حتى تحديد موعد الحفل الجديد.
@@ -5861,7 +5874,8 @@ function isOverdueTasksView(){
 }
 
 function taskMatchesTaskFilters(r,{query='',phase='',owner='',path='',status='',amanahFollowUp=''}={}){
-  const haystack=[r.code,r.name,r.mainPath,r.executionOwner,r.phase,r.taskType,r.owner,r.followUpOwner,r.amanahFollowUpOwner,r.amanahFollowUpNote,r.operationalDeliverable,r.approvalEntity,r.predecessor,r.dependencyType,r.lag,r.plannedDurationDays,r.start,r.end,r.actualStart,r.actualEnd,r.sheet_status,r.computed_status,r.progress,r.evidence,r.priority,r.criticalTask,r.lastUpdate,r.dataSource].join(' ').toLowerCase();
+  let haystack=r.__haystack;
+  if(haystack===undefined){ haystack=[r.code,r.name,r.mainPath,r.executionOwner,r.phase,r.taskType,r.owner,r.followUpOwner,r.amanahFollowUpOwner,r.amanahFollowUpNote,r.operationalDeliverable,r.approvalEntity,r.predecessor,r.dependencyType,r.lag,r.plannedDurationDays,r.start,r.end,r.actualStart,r.actualEnd,r.sheet_status,r.computed_status,r.progress,r.evidence,r.priority,r.criticalTask,r.lastUpdate,r.dataSource].join(' ').toLowerCase(); try{ Object.defineProperty(r,'__haystack',{value:haystack,writable:true,configurable:true,enumerable:false}); }catch(_){} }
   if(query && !haystack.includes(query)) return false;
   if(phase&&r.phase!==phase) return false;
   if(path&&officialPathValue(r.mainPath)!==officialPathValue(path)) return false;
@@ -6058,7 +6072,7 @@ async function saveAmanahNote(code){
     const data=await res.json();
     if(!data.ok) throw new Error(data.message||data.error||'failed');
     const saved=String(data.data?.note??note);
-    findTaskRecordsByCode(code).forEach(t=>{ t.amanahFollowUpNote=saved; if(t.raw&&typeof t.raw==='object') t.raw[data.data?.header||'ملاحظة متابعة الأمانة']=saved; });
+    findTaskRecordsByCode(code).forEach(t=>{ t.amanahFollowUpNote=saved; t.__haystack=undefined; if(t.raw&&typeof t.raw==='object') t.raw[data.data?.header||'ملاحظة متابعة الأمانة']=saved; });
     closeModal(); showAppToast('تم حفظ ملاحظة متابعة الأمانة.'); applyFilters();
   }catch(e){
     const msg=String(e?.message||'');
@@ -6079,8 +6093,10 @@ function toggleTaskTableDetails(forceExpanded){
   return expanded;
 }
 
+var taskTableRenderToken=0;
 function applyFilters(){
   closeTaskTooltip();
+  taskTableRenderToken++; // يوقف أي دفعات متبقية من رسم سابق
   const q=(document.getElementById('searchTask')||{value:''}).value.toLowerCase();
   const ph=(document.getElementById('filterPhase')||{value:''}).value;
   const ow=(document.getElementById('filterOwner')||{value:''}).value;
@@ -6128,7 +6144,7 @@ function applyFilters(){
     tbody.innerHTML=`<tr><td colspan="${visibleColumns}" style="text-align:center;padding:36px 20px;color:var(--muted);font-size:var(--fs-body);background:rgba(255,255,255,.025);border-radius:10px">${emptyMsg}</td></tr>`;
     return;
   }
-  tbody.innerHTML=data.map(r=>{
+  const renderRow=r=>{
     const s=classifyStatus(r);
     const onHold=s==='معلّقة لحين الموعد';
     if(onHold) r={...r,name:stripHoldMark(r.name)}; // إخفاء علامة * من العرض فقط؛ الكود الأصلي يبقى للفتح والتحديث.
@@ -6138,10 +6154,24 @@ function applyFilters(){
     return `<tr onclick="openDetail(${escapeHtml(JSON.stringify(r.code))})"${onHold?' class="task-hold"':''}>
       <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-files">${taskFilesCellHtml(r)}</td><td class="task-col-amanah-approval">${taskApprovalBadgeHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
     </tr>`;
-  }).join('');
+  };
+  // أول دفعة تظهر فورًا، والباقي يُضاف على دفعات حتى لا تتجمد الصفحة.
+  const token=taskTableRenderToken;
+  const FIRST=120, CHUNK=160;
+  tbody.innerHTML=data.slice(0,FIRST).map(renderRow).join('');
   initTaskOverflowTooltips();
-  refreshTaskOverflowState();
+  let offset=FIRST;
+  const appendNext=()=>{
+    if(token!==taskTableRenderToken) return;
+    if(offset>=data.length){ refreshTaskOverflowState(); return; }
+    tbody.insertAdjacentHTML('beforeend',data.slice(offset,offset+CHUNK).map(renderRow).join(''));
+    offset+=CHUNK;
+    requestAnimationFrame(appendNext);
+  };
+  if(data.length>FIRST) requestAnimationFrame(appendNext); else refreshTaskOverflowState();
 }
+let applyFiltersTimer=null;
+function applyFiltersDebounced(){ clearTimeout(applyFiltersTimer); applyFiltersTimer=setTimeout(applyFilters,220); }
 
 
 let overdueEscalationSubmitting=false;
