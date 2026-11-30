@@ -273,6 +273,7 @@ function readDashboardHomeBundle_(profile) {
     urgent_tasks: timedDashboardOperation_(profile, 'urgent_tasks', function() { return getUrgentTaskRows_(spreadsheet); }),
     decision_log: timedDashboardOperation_(profile, 'decisions', function() { return getDecisionRows_(spreadsheet); }),
     risk_governance: timedDashboardOperation_(profile, 'risk_governance', function() { return getExistingRegisterRows_(spreadsheet, KAG_CONFIG.riskGovernanceSheetName); }),
+    task_files: timedDashboardOperation_(profile, 'task_files', function() { return buildTaskFilesSummary_(spreadsheet); }),
     built_at: new Date().toISOString()
   };
 }
@@ -307,7 +308,8 @@ function buildDashboardHomeData_(session, options) {
     assignments: projectVisibleRows_(bundle.assignments),
     urgent_tasks: projectVisibleRows_(bundle.urgent_tasks),
     decision_log: projectVisibleRows_(bundle.decision_log),
-    risk_governance: projectVisibleRows_(bundle.risk_governance)
+    risk_governance: projectVisibleRows_(bundle.risk_governance),
+    task_files: bundle.task_files || {}
   };
   response.sync_meta = Object.assign({}, bundle.diagnostics, {
     sync_version: Utilities.getUuid(), sync_started_at: startedAt.toISOString(),
@@ -673,7 +675,7 @@ function saveWeeklyPendingSnapshot_(payload) {
 const DASHBOARD_READ_ONLY_ACTIONS = ['auth_login', 'auth_session', 'data_sync', 'dashboard_home', 'dashboard_section',
   'get_event_sites', 'get_content_matrix', 'get_content_item_details', 'get_guest_journeys', 'get_guest_journey_details',
   'get_assets_gifts', 'get_asset_gift_details', 'supervisor_draft_preview', 'task_assignment_preview', 'code_migration_report',
-  'weekly_pending_snapshot', 'slack_test'];
+  'weekly_pending_snapshot', 'slack_test', 'task_file_download'];
 
 function doPost(e) {
   const output = doPostRouter_(e);
@@ -901,6 +903,19 @@ function doPostRouter_(e) {
       sendSlack_('اختبار ربط Slack مع لوحة KAG تم بنجاح.');
       appendAuditLog_({ action: 'slack_test', status: 'sent', updated_by: session.display_name || session.username });
       return json_({ ok: true, message: 'Slack test sent' });
+    }
+
+    if (payload.action === 'task_file_upload') {
+      return json_({ ok: true, message: 'تم رفع الملف.', data: uploadTaskFile_(payload, session) });
+    }
+    if (payload.action === 'task_file_delete') {
+      return json_({ ok: true, message: 'تم حذف الملف.', data: deleteTaskFile_(payload, session) });
+    }
+    if (payload.action === 'task_file_download') {
+      return json_({ ok: true, data: downloadTaskFile_(payload, session) });
+    }
+    if (payload.action === 'task_file_decision') {
+      return json_({ ok: true, message: 'تم حفظ قرار الاعتماد.', data: decideTaskFiles_(payload, session) });
     }
 
     if (payload.action === 'update_amanah_follow_up_note') {
@@ -1740,7 +1755,8 @@ function getUserAccessHeaders_() {
     'must_change_password',
     'created_at',
     'updated_at',
-    'can_edit_amanah_note'
+    'can_edit_amanah_note',
+    'can_approve_task_files'
   ];
 }
 
@@ -1772,6 +1788,7 @@ function ensureUserAccessSheet_(readContext, spreadsheet) {
       'TRUE',
       now,
       now,
+      'FALSE',
       'FALSE'
     ]);
   });
@@ -1886,6 +1903,7 @@ function safeUser_(user) {
     can_manage_users: parseBool_(user.can_manage_users),
     can_view_completion_evidence: parseBool_(user.can_view_completion_evidence),
     can_edit_amanah_note: parseBool_(user.can_edit_amanah_note),
+    can_approve_task_files: parseBool_(user.can_approve_task_files),
     must_change_password: parseBool_(user.must_change_password)
   };
 }
@@ -2547,6 +2565,258 @@ function appendEventSiteAudit_(action, session, siteId, oldValues, newValues) {
   appendAuditLog_({ user: session.username, updated_by: session.display_name || session.username, action: action, operation: action, record: siteId, entity_type: 'Event Site', entity_id: siteId, timestamp: new Date(), old_values: oldValues, new_values: newValues, source: 'Dashboard', previous_value: JSON.stringify(oldValues || {}), new_value: JSON.stringify(newValues || {}), result: 'success' });
 }
 
+
+// ===== ملفات المهام واعتماد الأمانة =====
+// فريق ميادين يرفع الملفات على مهام مساره (نفس صلاحيات المسار للكتابة)،
+// وتُحفظ في مجلد Drive خاص لا يُشارك. الفتح والتحميل يتمّان عبر اللوحة فقط
+// بعد تسجيل الدخول. الاعتماد لمن يحمل can_approve_task_files = TRUE.
+const TASK_FILES_SHEET = 'Task Files';
+const TASK_FILE_APPROVALS_SHEET = 'Task File Approvals';
+const TASK_FILES_FOLDER_PROPERTY = 'TASK_FILES_FOLDER_ID';
+const TASK_FILES_FOLDER_NAME = 'KAG - ملفات المهام';
+const TASK_FILE_MAX_BYTES = 20 * 1024 * 1024;
+const TASK_FILE_ALLOWED_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'dwg'];
+const TASK_FILE_STATUS = { pending: 'pending', approved: 'approved', rejected: 'rejected' };
+
+function getTaskFileHeaders_() {
+  return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at'];
+}
+function getTaskFileApprovalHeaders_() {
+  return ['task_code', 'status', 'reason', 'decided_by', 'decided_by_username', 'decided_at', 'updated_at'];
+}
+
+// شغّليها مرة واحدة من محرر Apps Script: تمنح صلاحية Drive وتنشئ المجلد والشيتات.
+function setupTaskFiles() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+  ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+  ensureUserAccessSheet_();
+  Logger.log('مجلد ملفات المهام: ' + taskFilesFolder_().getUrl());
+}
+
+function canApproveTaskFiles_(session) {
+  return !!(session && session.can_approve_task_files === true);
+}
+
+function taskCodeKey_(code) { return String(code || '').replace(/\*/g, '').trim(); }
+
+function readSheetObjects_(sheet) {
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return { headers: values[0] || [], rows: [] };
+  const headers = values[0].map(function(h) { return normalizeHeader_(h); });
+  const rows = [];
+  for (var i = 1; i < values.length; i++) {
+    if (!values[i].some(function(cell) { return String(cell || '').trim() !== ''; })) continue;
+    const item = { _row: i + 1 };
+    // قيم خام (بدون تحويل التواريخ لنص) حتى لا تضيع الأوقات عند إعادة الكتابة.
+    headers.forEach(function(h, c) { if (h) item[h] = values[i][c]; });
+    rows.push(item);
+  }
+  return { headers: headers, rows: rows };
+}
+
+function writeSheetObjectRow_(sheet, headers, record, rowNumber) {
+  const row = headers.map(function(h) { return Object.prototype.hasOwnProperty.call(record, h) ? record[h] : ''; });
+  if (rowNumber) sheet.getRange(rowNumber, 1, 1, row.length).setValues([row]);
+  else sheet.appendRow(row);
+}
+
+function sheetHeaders_(sheet) {
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function(h) { return normalizeHeader_(h); });
+}
+
+function findWbsTaskByCode_(code) {
+  const key = taskCodeKey_(code);
+  if (!key) throw new Error('كود المهمة مطلوب.');
+  const rows = getTaskRows_();
+  const matches = rows.filter(function(row) { return taskCodeKey_(getField_(row, WBS_FIELD_ALIASES.taskId)) === key; });
+  if (!matches.length) throw new Error('المهمة غير موجودة: ' + key);
+  return { task: matches[0], context: buildPathAuthorizationContext_(rows, {}) };
+}
+
+function taskFilesFolder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty(TASK_FILES_FOLDER_PROPERTY);
+  if (id) { try { return DriveApp.getFolderById(id); } catch (err) { Logger.log('[task_files] stored folder missing: ' + err); } }
+  const folder = DriveApp.createFolder(TASK_FILES_FOLDER_NAME);
+  props.setProperty(TASK_FILES_FOLDER_PROPERTY, folder.getId());
+  return folder;
+}
+
+function taskSubFolder_(code) {
+  const root = taskFilesFolder_();
+  const name = taskCodeKey_(code);
+  const existing = root.getFoldersByName(name);
+  return existing.hasNext() ? existing.next() : root.createFolder(name);
+}
+
+function taskApprovalRecord_(code, approvalRows) {
+  const key = taskCodeKey_(code);
+  return (approvalRows || []).filter(function(r) { return taskCodeKey_(r.task_code) === key; })[0] || null;
+}
+
+function activeTaskFiles_(code, fileRows) {
+  const key = taskCodeKey_(code);
+  return (fileRows || []).filter(function(r) { return taskCodeKey_(r.task_code) === key && !parseBool_(r.is_deleted); });
+}
+
+function setTaskApprovalStatus_(sheet, code, status, reason, session, existing) {
+  const headers = sheetHeaders_(sheet);
+  const now = new Date();
+  const record = existing ? Object.assign({}, existing) : { task_code: taskCodeKey_(code) };
+  record.status = status;
+  record.updated_at = now;
+  if (session) {
+    record.reason = reason || '';
+    record.decided_by = session.display_name || session.username;
+    record.decided_by_username = session.username;
+    record.decided_at = now;
+  }
+  writeSheetObjectRow_(sheet, headers, record, existing && existing._row);
+  return record;
+}
+
+function uploadTaskFile_(payload, session) {
+  const found = findWbsTaskByCode_(payload.task_code);
+  requireRecordPathAccess_(session, found.task, found.context);
+  const fileName = String(payload.file_name || '').replace(/[\\\/:*?"<>|\u0000-\u001F]/g, ' ').trim().slice(0, 180);
+  if (!fileName) throw new Error('اسم الملف مطلوب.');
+  const ext = (fileName.split('.').pop() || '').toLowerCase();
+  if (TASK_FILE_ALLOWED_EXTENSIONS.indexOf(ext) === -1) throw new Error('نوع الملف غير مسموح. المسموح: ' + TASK_FILE_ALLOWED_EXTENSIONS.join(', '));
+  const bytes = Utilities.base64Decode(String(payload.data_base64 || '').replace(/^data:[^,]*,/, ''));
+  if (!bytes.length) throw new Error('الملف فارغ.');
+  if (bytes.length > TASK_FILE_MAX_BYTES) throw new Error('حجم الملف أكبر من 20 ميجا.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+    const approval = taskApprovalRecord_(payload.task_code, readSheetObjects_(approvalsSheet).rows);
+    if (approval && approval.status === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ لا يمكن رفع ملفات جديدة.');
+    const code = taskCodeKey_(getField_(found.task, WBS_FIELD_ALIASES.taskId));
+    const mime = String(payload.mime_type || '').trim() || 'application/octet-stream';
+    const driveFile = taskSubFolder_(code).createFile(Utilities.newBlob(bytes, mime, fileName));
+    const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+    const now = new Date();
+    const record = {
+      file_id: 'TF-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
+      task_code: code,
+      task_name: String(getField_(found.task, WBS_FIELD_ALIASES.taskName) || ''),
+      file_name: fileName, mime_type: mime, size_bytes: bytes.length,
+      drive_file_id: driveFile.getId(),
+      uploaded_by: session.display_name || session.username, uploaded_by_username: session.username,
+      uploaded_at: now, is_deleted: false, deleted_by: '', deleted_at: ''
+    };
+    writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), record);
+    if (!approval || approval.status !== TASK_FILE_STATUS.pending) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
+    appendAuditLog_({ action: 'task_file_upload', operation: 'رفع ملف مهمة', updated_by: record.uploaded_by, record: code, new_value: fileName, status: 'success' }, ss);
+    return { task_code: code, file: publicTaskFile_(record), summary: buildTaskFilesSummary_(ss)[code] || null };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteTaskFile_(payload, session) {
+  const fileId = String(payload.file_id || '').trim();
+  if (!fileId) throw new Error('معرّف الملف مطلوب.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+    const file = readSheetObjects_(filesSheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
+    if (!file) throw new Error('الملف غير موجود.');
+    const found = findWbsTaskByCode_(file.task_code);
+    requireRecordPathAccess_(session, found.task, found.context);
+    const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+    const approval = taskApprovalRecord_(file.task_code, readSheetObjects_(approvalsSheet).rows);
+    if (approval && approval.status === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ لا يمكن حذف ملفاتها.');
+    const updated = Object.assign({}, file, { is_deleted: true, deleted_by: session.display_name || session.username, deleted_at: new Date() });
+    writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), updated, file._row);
+    try { DriveApp.getFileById(file.drive_file_id).setTrashed(true); } catch (err) { Logger.log('[task_files] trash failed: ' + err); }
+    appendAuditLog_({ action: 'task_file_delete', operation: 'حذف ملف مهمة', updated_by: updated.deleted_by, record: file.task_code, previous_value: file.file_name, status: 'success' }, ss);
+    return { task_code: taskCodeKey_(file.task_code), summary: buildTaskFilesSummary_(ss)[taskCodeKey_(file.task_code)] || null };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function downloadTaskFile_(payload, session) {
+  if (!session || !session.username) throw new Error('Unauthorized');
+  requirePageAccess_(session, 'tasks');
+  const fileId = String(payload.file_id || '').trim();
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(TASK_FILES_SHEET);
+  if (!sheet) throw new Error('الملف غير موجود.');
+  const file = readSheetObjects_(sheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
+  if (!file) throw new Error('الملف غير موجود.');
+  const blob = DriveApp.getFileById(file.drive_file_id).getBlob();
+  appendAuditLog_({ action: 'task_file_download', operation: 'فتح/تحميل ملف مهمة', updated_by: session.display_name || session.username, record: file.task_code, reference: file.file_name, status: 'success' }, ss);
+  return { file_id: fileId, file_name: file.file_name, mime_type: blob.getContentType() || file.mime_type, data_base64: Utilities.base64Encode(blob.getBytes()) };
+}
+
+function decideTaskFiles_(payload, session) {
+  if (!canApproveTaskFiles_(session)) throw new Error('Forbidden: اعتماد الملفات متاح لأصحاب صلاحية الاعتماد فقط.');
+  const decision = String(payload.decision || '').trim();
+  // الاعتماد نهائي؛ لا يوجد قرار لإلغائه أو تحويله إلى «غير معتمد».
+  if (['approved', 'rejected'].indexOf(decision) === -1) throw new Error('قرار غير معروف.');
+  const reason = String(payload.reason || '').replace(/\r\n?/g, '\n').trim().slice(0, 1000).replace(/^([=+\-@])/, "'$1");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const code = taskCodeKey_(payload.task_code);
+    findWbsTaskByCode_(code);
+    const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+    const files = activeTaskFiles_(code, readSheetObjects_(filesSheet).rows);
+    const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+    const approval = taskApprovalRecord_(code, readSheetObjects_(approvalsSheet).rows);
+    const current = approval ? approval.status : '';
+    if (!files.length) throw new Error('لا توجد ملفات مرفوعة لهذه المهمة.');
+    if (current === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ الاعتماد نهائي ولا يمكن تغييره.');
+    const nextStatus = decision;
+    setTaskApprovalStatus_(approvalsSheet, code, nextStatus, reason, session, approval);
+    appendAuditLog_({ action: 'task_file_decision', operation: decision === 'approved' ? 'اعتماد ملفات مهمة' : 'عدم اعتماد ملفات مهمة', updated_by: session.display_name || session.username, record: code, previous_value: current, new_value: nextStatus, notes: reason, status: 'success' }, ss);
+    return { task_code: code, summary: buildTaskFilesSummary_(ss)[code] || null };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function publicTaskFile_(r) {
+  const at = r.uploaded_at instanceof Date ? r.uploaded_at.toISOString() : String(r.uploaded_at || '');
+  return { file_id: String(r.file_id || ''), file_name: String(r.file_name || ''), mime_type: r.mime_type, size_bytes: Number(r.size_bytes) || 0, uploaded_by: r.uploaded_by, uploaded_at: at };
+}
+
+// ملخص لكل مهمة: الحالة وآخر قرار وقائمة الملفات (بدون محتوى الملفات).
+function buildTaskFilesSummary_(ss) {
+  const summary = {};
+  const filesSheet = ss.getSheetByName(TASK_FILES_SHEET);
+  if (filesSheet) {
+    readSheetObjects_(filesSheet).rows.forEach(function(r) {
+      if (parseBool_(r.is_deleted)) return;
+      const code = taskCodeKey_(r.task_code); if (!code) return;
+      (summary[code] = summary[code] || { status: '', files: [] }).files.push(publicTaskFile_(r));
+    });
+  }
+  const approvalsSheet = ss.getSheetByName(TASK_FILE_APPROVALS_SHEET);
+  if (approvalsSheet) {
+    readSheetObjects_(approvalsSheet).rows.forEach(function(r) {
+      const code = taskCodeKey_(r.task_code); if (!code) return;
+      const item = summary[code] = summary[code] || { status: '', files: [] };
+      item.status = String(r.status || '');
+      item.reason = String(r.reason || '');
+      item.decided_by = String(r.decided_by || '');
+      item.decided_at = r.decided_at instanceof Date ? r.decided_at.toISOString() : String(r.decided_at || '');
+    });
+  }
+  Object.keys(summary).forEach(function(code) {
+    const item = summary[code];
+    if (!item.files.length && item.status === TASK_FILE_STATUS.pending) item.status = '';
+    if (item.files.length && !item.status) item.status = TASK_FILE_STATUS.pending;
+  });
+  return summary;
+}
 
 // ===== ملاحظة متابعة الأمانة =====
 // عمود نصي في شيت WBS بجانب "مسؤول المتابعة من الأمانة". الكتابة فيه محصورة

@@ -1419,3 +1419,20 @@
 :root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:focus-visible{box-shadow:var(--lm-ring)}
 :root[data-theme="light"] #tasks .task-table .amanah-note-add,:root[data-theme="light"] #tasks .task-table .amanah-note-pen{color:var(--lm-brand)}
 :root[data-theme="light"] #tasks .task-table .amanah-note-cell.is-editable:is(:hover,:focus-visible) :is(.amanah-note-add,.amanah-note-pen){color:var(--lm-brand-hover)}
+
+/* ملفات المهام واعتماد الأمانة */
+:root[data-theme="light"] .tf-att{color:var(--lm-brand)}
+:root[data-theme="light"] .tf-att:hover{background:var(--lm-brand-soft)}
+:root[data-theme="light"] .tf-badge.pending{background:#FEF6DD;color:#8A5A00;border-color:#F3D98B}
+:root[data-theme="light"] .tf-badge.approved{background:#E7F6EC;color:#1E6B3A;border-color:#A8DDB9}
+:root[data-theme="light"] .tf-badge.rejected{background:#FDECEC;color:#A12C2C;border-color:#F2B8B8}
+:root[data-theme="light"] .tf-section{background:var(--lm-brand-soft);border-color:var(--lm-brand-border)}
+:root[data-theme="light"] .tf-file{background:#fff;border-color:var(--lm-border)}
+:root[data-theme="light"] .tf-btn{background:#fff;border-color:var(--lm-brand-border);color:var(--lm-brand)}
+:root[data-theme="light"] .tf-btn:hover{background:var(--lm-brand-soft)}
+:root[data-theme="light"] .tf-btn.ok{background:#E7F6EC;border-color:#A8DDB9;color:#1E6B3A}
+:root[data-theme="light"] .tf-btn.no{background:#FDECEC;border-color:#F2B8B8;color:#A12C2C}
+:root[data-theme="light"] .tf-upload{color:var(--lm-brand);border-color:var(--lm-brand-border);background:#fff}
+:root[data-theme="light"] .tf-msg.err{color:#A12C2C}
+:root[data-theme="light"] .tf-msg.info{color:var(--lm-brand)}
+:root[data-theme="light"] .chip-approval b{background:#FEF6DD!important;color:#8A5A00!important}

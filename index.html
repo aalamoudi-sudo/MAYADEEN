@@ -1422,6 +1422,37 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table .task-col-follow-up{width:190px}
 #tasks .task-table .task-col-amanah-follow-up{width:190px}
 #tasks .task-table .task-col-amanah-note{width:240px}
+#tasks .task-table .task-col-files{width:92px}
+#tasks .task-table .task-col-amanah-approval{width:140px}
+#tasks .task-table thead th.task-col-amanah-approval{white-space:normal;line-height:1.5}
+.tf-att{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:0;background:transparent;color:#c4b5fd;font:inherit;font-weight:800;cursor:pointer}
+.tf-att:hover{background:rgba(124,92,255,.14)}
+.tf-att:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.tf-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;border:1px solid transparent}
+.tf-badge.pending{background:rgba(234,179,8,.14);color:#fde68a;border-color:rgba(234,179,8,.35)}
+.tf-badge.approved{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.35)}
+.tf-badge.rejected{background:rgba(239,68,68,.14);color:#fca5a5;border-color:rgba(239,68,68,.35)}
+.tf-section{margin-top:12px;padding:14px;border:1px solid rgba(124,92,255,.18);border-radius:12px;background:rgba(124,92,255,.05)}
+.tf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tf-head b{font-size:14px}
+.tf-file{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid rgba(255,255,255,.09);border-radius:10px;margin-bottom:8px}
+.tf-file .tf-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.tf-file small{display:block;color:var(--muted);font-weight:600;font-size:11.5px;margin-top:2px}
+.tf-btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:8px;border:1px solid rgba(167,139,250,.38);background:rgba(124,92,255,.12);color:#ddd3ff;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.tf-btn:hover{background:rgba(124,92,255,.22)}
+.tf-btn:disabled{opacity:.55;cursor:wait}
+.tf-btn.ok{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.14);color:#bbf7d0}
+.tf-btn.no{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fecaca}
+.tf-btn.ghost{background:transparent}
+.tf-upload{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px dashed rgba(167,139,250,.45);border-radius:10px;color:#c9bbff;font-weight:800;cursor:pointer;margin-top:4px}
+.tf-upload:hover{background:rgba(124,92,255,.08)}
+.tf-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.tf-meta{color:var(--muted);font-size:11.5px;font-weight:700}
+.tf-msg{margin-top:8px;font-size:12.5px;font-weight:700;display:none}
+.tf-msg.err{display:block;color:#fca5a5}
+.tf-msg.info{display:block;color:#c9bbff}
+.chip-approval b{background:rgba(234,179,8,.18)!important;color:#fde68a!important}
+
 #tasks .task-table .task-col-duration{width:120px}
 #tasks .task-table .task-col-date{width:130px;white-space:nowrap;text-overflow:clip}
 #tasks .task-table .task-col-action{width:110px;text-align:center}
@@ -1667,7 +1698,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table-toolbar button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 #tasks .task-table-card:not(.is-expanded) .task-table{width:100%;min-width:100%;table-layout:fixed}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(7),
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+10){display:none}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+12){display:none}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(1){width:90px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(2){width:280px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(3){width:120px}
@@ -1676,9 +1707,11 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(6){width:140px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:165px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:240px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:92px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:140px}
 @media(max-width:1100px){
   #tasks .task-table-toolbar{align-items:flex-start;flex-direction:column}
-  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1255px}
+  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1487px}
 }
 </style>
 <link rel="preload" as="image" href="/assets/mayadeen-logo-20261124.png" fetchpriority="high"/>
@@ -2072,7 +2105,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
         <div class="task-date-filter" id="taskDateFilter" aria-label="فلتر تاريخ استحقاق المهام">
           <button type="button" class="task-date-chip active" data-date-filter="all" onclick="setTaskDateFilter('all')"><span>كل المهام</span><b id="taskDateAllCount">0</b></button>
           <button type="button" class="task-date-chip chip-actionable" data-date-filter="actionable" onclick="setTaskDateFilter('actionable')"><span>▶ متبقية غير معلّقة</span><b id="taskActionableCount">0</b></button>
-          <button type="button" class="task-date-chip chip-hold" data-date-filter="hold" onclick="setTaskDateFilter('hold')"><span><i class="hold-ico" aria-hidden="true"></i>مرتبطة بموعد التدشين</span><b id="taskHoldCount">0</b></button>
+          <button type="button" class="task-date-chip chip-approval" data-date-filter="approval" onclick="setTaskDateFilter('approval')"><span>بانتظار اعتماد الأمانة</span><b id="taskApprovalPendingCount">0</b></button><button type="button" class="task-date-chip chip-hold" data-date-filter="hold" onclick="setTaskDateFilter('hold')"><span><i class="hold-ico" aria-hidden="true"></i>مرتبطة بموعد التدشين</span><b id="taskHoldCount">0</b></button>
         </div>
         <div class="task-table-toolbar" role="group" aria-label="طريقة عرض جدول المهام">
           <span id="taskTableViewHint">عرض مختصر للأعمدة الأساسية؛ افتح المهمة لعرض تفاصيلها.</span>
@@ -2081,7 +2114,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
         <div class="card task-table-card" id="taskTableCard">
           <table class="data-table task-table" id="taskTable">
             <thead><tr>
-              <th class="task-col-code">كود المهمة</th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up">مسؤول المتابعة<br>من الأمانة</th><th class="task-col-amanah-note">ملاحظة متابعة<br>الأمانة</th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
+              <th class="task-col-code">كود المهمة</th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up">مسؤول المتابعة<br>من الأمانة</th><th class="task-col-amanah-note">ملاحظة متابعة<br>الأمانة</th><th class="task-col-files">المرفقات</th><th class="task-col-amanah-approval">اعتماد<br>الأمانة</th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -2416,7 +2449,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
         <div class="card">
           <div class="sec-title"><h2>إعداد التقرير</h2><span>تصدير محلي آمن</span></div>
           <div class="status-toolbar">
-            <select id="report-type" onchange="renderReportsGenerator()"><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select>
+            <select id="report-type" onchange="renderReportsGenerator()"><option value="phaseReport">تقرير مرحلة</option><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select><select id="report-phase" aria-label="المرحلة" onchange="renderReportsGenerator()" style="display:none"><option value="البدء">البدء</option><option value="التخطيط">التخطيط</option><option value="التنفيذ">التنفيذ</option><option value="التشغيل">التشغيل</option><option value="الإغلاق">الإغلاق</option></select>
             <button class="ops-primary-btn" onclick="renderReportsGenerator(false,true)">توليد</button>
             <button class="ops-mini-btn" onclick="downloadGeneratedReport('txt')">تصدير TXT</button>
             
@@ -5194,7 +5227,7 @@ function renderPhases(){
     const current=stat.phase===active?.phase;
     const future=PROJECT_PHASE_ORDER.indexOf(stat.phase)>activeIndex;
     const selected=stat.phase===selectedProjectPhase;
-    return `<button type="button" class="phase-stage ${complete?'is-complete':''} ${current?'is-current':''} ${future?'is-future':''} ${selected?'is-selected':''}" data-project-phase="${stat.phase}" aria-pressed="${selected}" aria-label="${escapeHtml(stat.phase)}، ${complete?'مكتملة':current?'المرحلة الحالية':'مرحلة قادمة'}" onclick="selectProjectPhase(${JSON.stringify(stat.phase)})">
+    return `<button type="button" class="phase-stage ${complete?'is-complete':''} ${current?'is-current':''} ${future?'is-future':''} ${selected?'is-selected':''}" data-project-phase="${stat.phase}" aria-pressed="${selected}" aria-label="${escapeHtml(stat.phase)}، ${complete?'مكتملة':current?'المرحلة الحالية':'مرحلة قادمة'}" onclick="selectProjectPhase(${escapeHtml(JSON.stringify(stat.phase))})">
       <span class="phase-stage-node" aria-hidden="true">${complete?'✓':current?'●':'○'}</span><span>${escapeHtml(stat.phase)}</span>
     </button>`;
   }).join('');
@@ -5210,7 +5243,7 @@ function renderPhases(){
     const requiredAction=current?getPhaseRequiredAction(stat,activeIndex===PROJECT_PHASE_ORDER.length-1):'';
     const remainingTime=getPhaseRemainingTime(stat);
     const remainingTasks=stat.total-stat.done;
-    return `<article class="phase-summary-card ${current?'is-current':''} ${selected?'is-selected':''}" tabindex="0" role="button" aria-label="فتح تفاصيل ${escapeHtml(stat.phase)}" onclick="openPhaseTasks(${JSON.stringify(stat.phase)})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhaseTasks(${JSON.stringify(stat.phase)})}">
+    return `<article class="phase-summary-card ${current?'is-current':''} ${selected?'is-selected':''}" tabindex="0" role="button" aria-label="فتح تفاصيل ${escapeHtml(stat.phase)}" onclick="openPhaseTasks(${escapeHtml(JSON.stringify(stat.phase))})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhaseTasks(${JSON.stringify(stat.phase)})}">
       <div class="phase-card-head"><h2>${escapeHtml(stat.phase)}</h2><span class="phase-status-badge ${badge.className}">${badge.label}</span></div>
       <div class="phase-percent"><b>${stat.pct}%</b><small>نسبة الإنجاز</small></div>
       <div class="phase-card-progress" role="progressbar" aria-label="نسبة إنجاز ${escapeHtml(stat.phase)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${stat.pct}"><span style="width:${stat.pct}%"></span></div>
@@ -5301,7 +5334,7 @@ function openTodayCompletedTasks(){
 }
 
 function openDetail(code){
-  document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('daily-completion-modal');
+  document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('daily-completion-modal','escalation-preview-modal');
   const r=rows.find(x=>x.code===code); if(!r)return;
   const own=ownershipRecord(r,'task');
   // قراءة عمود الاعتماديات من ملف WBS (يدعم: dependency, predecessor, اعتمادية)
@@ -5325,7 +5358,7 @@ function openDetail(code){
       </div>
       ${predecessors.length?`<div style="margin-bottom:8px">
         <div style="font-size:10.5px;color:var(--muted);margin-bottom:4px">مهام سابقة يجب اكتمالها أولاً</div>
-        ${predecessors.map(p=>`<div onclick="openDetail(${JSON.stringify(p.code)})" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:8px;cursor:pointer;margin-bottom:4px">
+        ${predecessors.map(p=>`<div onclick="openDetail(${escapeHtml(JSON.stringify(p.code))})" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:8px;cursor:pointer;margin-bottom:4px">
           <span style="font-size:10px;color:var(--muted)">${escapeHtml(p.code)}</span>
           <span style="font-size:12px;color:#c4d0f0;flex:1">${escapeHtml(p.name)}</span>
           <span class="pill ${classifyStatus(p)==='مكتملة'?'green':isTaskStatusOverdue(p)?'red':'blue'}" style="font-size:10px">${taskStatusDisplayLabel(classifyStatus(p))}</span>
@@ -5333,7 +5366,7 @@ function openDetail(code){
       </div>`:''}
       ${successors.length?`<div>
         <div style="font-size:10.5px;color:var(--muted);margin-bottom:4px">مهام تالية تعتمد على هذه المهمة</div>
-        ${successors.map(s=>`<div onclick="openDetail(${JSON.stringify(s.code)})" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:8px;cursor:pointer;margin-bottom:4px">
+        ${successors.map(s=>`<div onclick="openDetail(${escapeHtml(JSON.stringify(s.code))})" style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:8px;cursor:pointer;margin-bottom:4px">
           <span style="font-size:10px;color:var(--muted)">${escapeHtml(s.code)}</span>
           <span style="font-size:12px;color:#c4d0f0;flex:1">${escapeHtml(s.name)}</span>
           <span class="pill ${classifyStatus(s)==='مكتملة'?'green':isTaskStatusOverdue(s)?'red':'blue'}" style="font-size:10px">${taskStatusDisplayLabel(classifyStatus(s))}</span>
@@ -5355,6 +5388,7 @@ function openDetail(code){
   <div><small>ملاحظات</small><b>${escapeHtml(r.notes||'-')}</b></div>
 </div>
 ${amanahNoteDetailHtml(r)}
+${taskFilesSectionHtml(r)}
 ${ownershipHtml(own)}
 ${depHtml}`; document.getElementById('modal').classList.add('active');}
 
@@ -5588,6 +5622,7 @@ async function loadExternal(initial=true){
       if(normalizedApprovalChain.length) approvalChainRegister=normalizedApprovalChain.filter(r=>!isTestOrSyntheticRecord_(r));
       if(normalizedEscalationChain.length) escalationChainRegister=normalizedEscalationChain.filter(r=>!isTestOrSyntheticRecord_(r));
       rows=normalized;
+      if(data.task_files&&typeof data.task_files==='object') taskFilesByCode=data.task_files;
       const pageTaskCount=rows.filter(isTaskRecord_).length;
       const payloadTaskCount=Number(syncMeta.payload_task_total||normalized.length);
       const sheetTaskCount=Number(syncMeta.valid_task_count||payloadTaskCount);
@@ -5756,7 +5791,7 @@ function riyadhTodayKey(){return dateToKey_(refreshRiyadhToday());}
 // متبقية غير معلّقة = غير مكتملة وغير معلّقة لحين الموعد.
 function isTaskActionableNow(task){ const st=classifyStatus(task); return st!=='مكتملة'&&st!=='معلّقة لحين الموعد'&&st!=='ملغاة'; }
 function setTaskDateFilter(value){
-  taskDateFilter=['actionable','hold'].includes(value)?value:'all';
+  taskDateFilter=['actionable','hold','approval'].includes(value)?value:'all';
   if(taskDateFilter==='all'){
     const stSel=document.getElementById('filterStatus'); if(stSel) stSel.value='';
     ['quickFilter','overdueOnly','computedStatusFilter','taskQuickFilter'].forEach(k=>{if(k in window) window[k]='';});
@@ -5768,6 +5803,7 @@ function updateTaskDateFilterUI(counts){
   const all=document.getElementById('taskDateAllCount'); if(all) all.textContent=counts.all;
   const act=document.getElementById('taskActionableCount'); if(act) act.textContent=counts.actionable;
   const hold=document.getElementById('taskHoldCount'); if(hold) hold.textContent=counts.hold;
+  const appr=document.getElementById('taskApprovalPendingCount'); if(appr) appr.textContent=counts.approval||0;
 }
 
 function globalSearchFn(q){
@@ -5801,6 +5837,88 @@ function taskMatchesTaskFilters(r,{query='',phase='',owner='',path='',status='',
   return true;
 }
 
+/* ══ ملفات المهام واعتماد الأمانة ══ */
+let taskFilesByCode={};
+const TASK_FILE_MAX_BYTES=20*1024*1024;
+const TASK_FILE_EXTENSIONS=['pdf','png','jpg','jpeg','webp','doc','docx','xls','xlsx','ppt','pptx','zip','dwg'];
+const TASK_APPROVAL_LABELS={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'غير معتمد'};
+function taskCodeKey(code){ return String(code||'').replace(/\*/g,'').trim(); }
+function taskFilesFor(code){ return taskFilesByCode[taskCodeKey(code)]||{status:'',files:[]}; }
+function isTaskApprovalPending(r){ return taskFilesFor(r.code).status==='pending'; }
+function canApproveTaskFiles(){ return currentUser?.can_approve_task_files===true; }
+function canUploadTaskFiles(){ const scope=String(currentUser?.path_scope||'').trim().toLowerCase(); return String(currentUser?.access_level||'').toLowerCase()==='full'||(!!scope&&scope!=='none'); }
+function formatFileSize(n){ n=Number(n)||0; return n>=1048576?`${(n/1048576).toFixed(1)} ميجا`:`${Math.max(1,Math.round(n/1024))} كيلو`; }
+function formatTaskFileDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleString('ar-SA',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
+function taskFilesCellHtml(r){
+  const info=taskFilesFor(r.code); const n=(info.files||[]).length;
+  if(!n) return '<span class="amanah-note-empty">—</span>';
+  return `<button type="button" class="tf-att" data-task-id="${escapeHtml(r.code)}" aria-label="عرض ${n} مرفق للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}" onclick="event.stopPropagation();openTaskFiles(this.dataset.taskId)">📎 ${n}</button>`;
+}
+function taskApprovalBadgeHtml(r){
+  const st=taskFilesFor(r.code).status;
+  if(!st) return '<span class="amanah-note-empty">—</span>';
+  return `<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]||st}</span>`;
+}
+function taskFilesSectionHtml(r){
+  const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
+  const code=escapeHtml(r.code); const locked=st==='approved';
+  const fileRows=files.map(f=>`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>رفعه: ${escapeHtml(f.uploaded_by||'-')} · ${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'view',this)">عرض</button><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles()?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
+  const upload=!locked&&canUploadTaskFiles()?`<label class="tf-upload">⬆ رفع ملف<input type="file" hidden accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><div class="tf-meta" style="margin-top:6px">حتى 20 ميجا · PDF أو صور أو ملفات Office</div>`:'';
+  let decisions='';
+  if(canApproveTaskFiles()){
+    // الاعتماد نهائي: بعد «معتمد» لا تظهر أي أزرار قرار.
+    if(st!=='approved'&&files.length) decisions=`<div class="tf-actions"><button type="button" class="tf-btn ok" data-task-id="${code}" onclick="decideTaskFiles(this.dataset.taskId,'approved',this)">✓ اعتماد</button><button type="button" class="tf-btn no" data-task-id="${code}" onclick="decideTaskFiles(this.dataset.taskId,'rejected',this)">✕ غير معتمد</button></div>`;
+  }
+  if(!files.length&&!upload&&!decisions) return '';
+  const decided=(st==='approved'||st==='rejected')&&info.decided_by?`<div class="tf-meta" style="margin-top:6px">${st==='approved'?'اعتمدها':'قرار'}: ${escapeHtml(info.decided_by)} · ${escapeHtml(formatTaskFileDate(info.decided_at))}</div>`:'';
+  return `<div class="tf-section" id="taskFilesSection"><div class="tf-head"><b>الملفات والاعتماد</b>${st?`<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]}</span>`:''}</div>${fileRows||'<div class="tf-meta" style="margin-bottom:8px">لا توجد ملفات مرفوعة.</div>'}${upload}${decided}${decisions}<div class="tf-msg" id="taskFilesMsg" role="status"></div></div>`;
+}
+function setTaskFilesMsg(text,kind){ const m=document.getElementById('taskFilesMsg'); if(m){ m.textContent=text||''; m.className='tf-msg'+(text?' '+(kind||'info'):''); } }
+function taskFilesError(e,fallback){ const msg=String(e?.message||''); if(/outside the authenticated path scope/i.test(msg)) return 'لا تملك صلاحية الرفع على مهام هذا المسار.'; if(/[؀-ۿ]/.test(msg)) return msg.replace(/^Forbidden:\s*/,''); return sanitizeUserError(e,fallback); }
+function openTaskFiles(code){ openDetail(code); setTimeout(()=>document.getElementById('taskFilesSection')?.scrollIntoView({behavior:'smooth',block:'center'}),60); }
+function applyTaskFilesSummary(code,summary){ const key=taskCodeKey(code); if(summary&&((summary.files||[]).length||summary.status)) taskFilesByCode[key]=summary; else delete taskFilesByCode[key]; applyFilters(); openTaskFiles(code); }
+async function taskFilesRequest(body){ const res=await postApi(getConfiguredApiUrl(),body); const data=await res.json(); if(!data.ok) throw new Error(data.message||data.error||'failed'); return data.data; }
+function readFileAsBase64(file){ return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=()=>resolve(String(fr.result||'').replace(/^data:[^,]*,/,'')); fr.onerror=()=>reject(new Error('تعذر قراءة الملف.')); fr.readAsDataURL(file); }); }
+async function uploadTaskFile(input){
+  const file=input.files&&input.files[0]; const code=input.dataset.taskId; input.value=''; if(!file) return;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(!TASK_FILE_EXTENSIONS.includes(ext)) return setTaskFilesMsg('نوع الملف غير مسموح.','err');
+  if(file.size>TASK_FILE_MAX_BYTES) return setTaskFilesMsg('حجم الملف أكبر من 20 ميجا.','err');
+  setTaskFilesMsg(`جارٍ رفع ${file.name}…`,'info');
+  try{
+    const data=await taskFilesRequest({action:'task_file_upload',task_code:code,file_name:file.name,mime_type:file.type||'',data_base64:await readFileAsBase64(file)});
+    applyTaskFilesSummary(code,data.summary); showAppToast('تم رفع الملف.');
+  }catch(e){ setTaskFilesMsg(taskFilesError(e,'تعذر رفع الملف. حاول مرة أخرى.'),'err'); }
+}
+async function deleteTaskFile(fileId,code,btn){
+  if(!window.confirm('حذف هذا الملف؟')) return;
+  btn.disabled=true;
+  try{ const data=await taskFilesRequest({action:'task_file_delete',file_id:fileId}); applyTaskFilesSummary(code,data.summary); showAppToast('تم حذف الملف.'); }
+  catch(e){ btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر حذف الملف.'),'err'); }
+}
+async function decideTaskFiles(code,decision,btn){
+  btn.disabled=true;
+  try{
+    const data=await taskFilesRequest({action:'task_file_decision',task_code:code,decision});
+    applyTaskFilesSummary(code,data.summary);
+    showAppToast(decision==='approved'?'تم الاعتماد.':'تم تسجيل عدم الاعتماد.');
+  }catch(e){ btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر حفظ القرار.'),'err'); }
+}
+async function openTaskFile(fileId,mode,btn){
+  // تُفتح النافذة فورًا (قبل الطلب) حتى لا يحجبها المتصفح كنافذة منبثقة.
+  const win=mode==='view'?window.open('','_blank'):null;
+  if(win) win.document.write('<p dir="rtl" style="font-family:sans-serif;padding:24px">جارٍ فتح الملف…</p>');
+  btn.disabled=true; const label=btn.textContent; btn.textContent='…';
+  try{
+    const data=await taskFilesRequest({action:'task_file_download',file_id:fileId});
+    const bin=atob(data.data_base64); const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([bytes],{type:data.mime_type||'application/octet-stream'}));
+    if(win) win.location.href=url;
+    else { const a=document.createElement('a'); a.href=url; a.download=data.file_name||'file'; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){ if(win) win.close(); setTaskFilesMsg(taskFilesError(e,'تعذر فتح الملف.'),'err'); }
+  finally{ btn.disabled=false; btn.textContent=label; }
+}
 const AMANAH_NOTE_MAX_LENGTH=1000;
 let amanahNoteSaving=false;
 function amanahNoteEditButton(r,label){
@@ -5896,12 +6014,14 @@ function applyFilters(){
   const dateCounts={
     all:dataBeforeDateFilter.length,
     actionable:dataBeforeDateFilter.filter(isTaskActionableNow).length,
-    hold:dataBeforeDateFilter.filter(r=>classifyStatus(r)==='معلّقة لحين الموعد').length
+    hold:dataBeforeDateFilter.filter(r=>classifyStatus(r)==='معلّقة لحين الموعد').length,
+    approval:dataBeforeDateFilter.filter(isTaskApprovalPending).length
   };
   updateTaskDateFilterUI(dateCounts);
   let data=dataBeforeDateFilter;
   if(taskDateFilter==='actionable') data=dataBeforeDateFilter.filter(isTaskActionableNow);
   if(taskDateFilter==='hold') data=dataBeforeDateFilter.filter(r=>classifyStatus(r)==='معلّقة لحين الموعد');
+  if(taskDateFilter==='approval') data=dataBeforeDateFilter.filter(isTaskApprovalPending);
 
 
   const badge=document.getElementById('taskTotalBadge');
@@ -5917,8 +6037,8 @@ function applyFilters(){
   const tbody=document.querySelector('#taskTable tbody');
   if(!tbody) return;
   if(!data.length){
-    const emptyMsg=taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
-    const visibleColumns=(canViewCompletionEvidence()?15:14)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0);
+    const emptyMsg=taskDateFilter==='approval'?'لا توجد مهام بانتظار اعتماد الأمانة ضمن الفلاتر المختارة.':taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
+    const visibleColumns=(canViewCompletionEvidence()?17:16)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0);
     tbody.innerHTML=`<tr><td colspan="${visibleColumns}" style="text-align:center;padding:36px 20px;color:var(--muted);font-size:var(--fs-body);background:rgba(255,255,255,.025);border-radius:10px">${emptyMsg}</td></tr>`;
     return;
   }
@@ -5929,8 +6049,8 @@ function applyFilters(){
     const sc=s==='مكتملة'?'green':onHold?'hold':isTaskStatusOverdue(r)?'red':taskStatusFamily(r)==='قيد التنفيذ'?'blue':taskStatusFamily(r)==='لم تبدأ'?'gray':'';
     const showEscalate=canEscalateOverdueTask()&&isOverdueTasksView()&&isTaskStatusOverdue(r);
     const holdDash='<span class="hold-dash" tabindex="0" aria-label="يُحدد بعد اعتماد موعد التدشين">—</span>';
-    return `<tr onclick="openDetail(${JSON.stringify(r.code)})"${onHold?' class="task-hold"':''}>
-      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
+    return `<tr onclick="openDetail(${escapeHtml(JSON.stringify(r.code))})"${onHold?' class="task-hold"':''}>
+      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-files">${taskFilesCellHtml(r)}</td><td class="task-col-amanah-approval">${taskApprovalBadgeHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
     </tr>`;
   }).join('');
   initTaskOverflowTooltips();
@@ -6106,7 +6226,7 @@ function renderCurrentPhaseCompletion(stat,syncReady=officialDataReady){
   if(!stat||!stat.total) return '<section class="current-phase-completion" aria-label="إنجاز المرحلة الحالية"><b class="current-phase-completion-title">إنجاز المرحلة الحالية</b><p class="current-phase-empty">لا توجد مهام مسجلة لهذه المرحلة</p></section>';
   const pct=Math.round(stat.done/stat.total*100);
   const counts=[['إجمالي المهام',stat.total],['المكتملة',stat.done],['قيد التنفيذ',stat.inprog],...((typeof IS_PROJECT_POSTPONED!=='undefined'&&IS_PROJECT_POSTPONED)?[]:[['المتأخرة',stat.late]]),['لم تبدأ',stat.notStarted],...(stat.hold?[['معلّقة',stat.hold]]:[])];
-  return `<section class="current-phase-completion" aria-label="إنجاز المرحلة الحالية"><div class="current-phase-completion-head"><b class="current-phase-completion-title">إنجاز المرحلة الحالية</b><span class="current-phase-completion-pct">${pct}%</span></div><div class="current-phase-counts">${counts.map(([label,value])=>`<div class="current-phase-count"><b>${value}</b><small>${label}</small></div>`).join('')}</div><div class="current-phase-track" role="progressbar" aria-label="نسبة إنجاز ${escapeHtml(stat.phase)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span class="current-phase-fill" style="width:${pct}%"></span></div><button type="button" class="current-phase-action" onclick="openPhaseTasks(${JSON.stringify(stat.phase)})">عرض مهام المرحلة</button></section>`;
+  return `<section class="current-phase-completion" aria-label="إنجاز المرحلة الحالية"><div class="current-phase-completion-head"><b class="current-phase-completion-title">إنجاز المرحلة الحالية</b><span class="current-phase-completion-pct">${pct}%</span></div><div class="current-phase-counts">${counts.map(([label,value])=>`<div class="current-phase-count"><b>${value}</b><small>${label}</small></div>`).join('')}</div><div class="current-phase-track" role="progressbar" aria-label="نسبة إنجاز ${escapeHtml(stat.phase)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span class="current-phase-fill" style="width:${pct}%"></span></div><button type="button" class="current-phase-action" onclick="openPhaseTasks(${escapeHtml(JSON.stringify(stat.phase))})">عرض مهام المرحلة</button></section>`;
 }
 
 function renderLineChart(){
@@ -6215,7 +6335,7 @@ function renderDailyHome(){
     const doneDate=t=>d(t.actualEnd)||d(t.end)||null;
     const latest=tasks.filter(t=>classifyStatus(t)==='مكتملة').sort((a,b)=>(doneDate(b)||0)-(doneDate(a)||0)).slice(0,5);
     wk.innerHTML=`<div class="dp-h"><h3>آخر ما تم إنجازه</h3><span>آخر 5 مهام مكتملة</span></div>`+
-      (latest.length?`<div class="dp-tl">${latest.map(t=>`<div class="dp-ti" role="button" tabindex="0" onclick="openDetail(${JSON.stringify(t.code)})">
+      (latest.length?`<div class="dp-tl">${latest.map(t=>`<div class="dp-ti" role="button" tabindex="0" onclick="openDetail(${escapeHtml(JSON.stringify(t.code))})">
         <div class="dp-ti-t"><b><em>${escapeHtml(t.code)}</em>${escapeHtml(t.name)}</b></div>
         <span class="dp-ti-d">${doneDate(t)?escapeHtml(fmt(t.actualEnd||t.end)):'—'}</span></div>`).join('')}</div>`
       :'<div class="dp-empty">لا توجد مهام مكتملة بعد</div>');
@@ -6226,12 +6346,12 @@ function renderDailyHome(){
     high.filter(t=>!isApproval(t)).forEach(t=>add(t,'عالية','#f87171'));
     open.filter(t=>!isApproval(t)&&taskStatusFamily(t)==='قيد التنفيذ').forEach(t=>add(t,'متابعة','#60a5fa'));
     pr.innerHTML=`<div class="dp-h"><h3>أولويات اليوم</h3><span>تتولد تلقائياً من المهام المفتوحة</span></div>`+
-      (pick.length?pick.map(p=>`<div class="dp-fl" role="button" tabindex="0" onclick="openDetail(${JSON.stringify(p.t.code)})"><span class="dp-k">${escapeHtml(p.t.code)}</span><div class="dp-t">${escapeHtml(p.t.name)}<small>${escapeHtml(String(ownerOf(p.t)))} · ${escapeHtml(taskStatusDisplayLabel(classifyStatus(p.t)))}</small></div><span class="dp-tag" style="--c:${p.c}">${p.tag}</span></div>`).join(''):'<div class="dp-empty">لا توجد مهام مفتوحة</div>');
+      (pick.length?pick.map(p=>`<div class="dp-fl" role="button" tabindex="0" onclick="openDetail(${escapeHtml(JSON.stringify(p.t.code))})"><span class="dp-k">${escapeHtml(p.t.code)}</span><div class="dp-t">${escapeHtml(p.t.name)}<small>${escapeHtml(String(ownerOf(p.t)))} · ${escapeHtml(taskStatusDisplayLabel(classifyStatus(p.t)))}</small></div><span class="dp-tag" style="--c:${p.c}">${p.tag}</span></div>`).join(''):'<div class="dp-empty">لا توجد مهام مفتوحة</div>');
   }
   if(ap){
     ap.innerHTML=`<div class="dp-h"><h3>اعتمادات في خطة العمل</h3><span>مهام اعتماد وتعميد مفتوحة في WBS</span></div>
       <div class="dp-big"><b>${approvals.length}</b><span>مهمة اعتماد أو تعميد<br>تنتظر قرار</span></div>`+
-      approvals.slice(0,3).map(t=>`<div class="dp-fl" role="button" tabindex="0" onclick="openDetail(${JSON.stringify(t.code)})"><span class="dp-k">${escapeHtml(t.code)}</span><div class="dp-t">${escapeHtml(t.name)}<small>${escapeHtml(String(ownerOf(t)))}</small></div></div>`).join('')+
+      approvals.slice(0,3).map(t=>`<div class="dp-fl" role="button" tabindex="0" onclick="openDetail(${escapeHtml(JSON.stringify(t.code))})"><span class="dp-k">${escapeHtml(t.code)}</span><div class="dp-t">${escapeHtml(t.name)}<small>${escapeHtml(String(ownerOf(t)))}</small></div></div>`).join('')+
       (approvals.length>3?`<button type="button" class="dp-more" onclick="showPage('tasks');document.getElementById('searchTask').value='اعتماد';applyFilters()">عرض كل الاعتمادات ←</button>`:'');
   }
   animateDashboardSummary(pulse,wr);
@@ -6275,7 +6395,7 @@ function renderHomeReadiness(){
     jr.innerHTML=`<div class="rd-jh"><h3 class="rd-h3">رحلة المراحل</h3><span>${cur?`المرحلة الحالية: ${escapeHtml(cur.phase)} · ${remainCur} مهمة متبقية فيها`:'جميع المراحل مكتملة'}</span></div>
       <div class="rd-track" style="--fill:${fill}%">${stats.map(st=>{const done=st.total&&st.done===st.total; const isCur=st===cur; const cls=done?'done':isCur?'cur':'off';
         const sub=done?`${st.done} / ${st.total} مكتملة`:isCur?`${st.done} / ${st.total} مكتملة`:`${st.total} مهمة · ${st.done?st.pct+'%':'لم تبدأ'}`;
-        return `<div class="rd-st ${cls}" role="button" tabindex="0" onclick="openPhaseTasks(${JSON.stringify(st.phase)})"><div class="rd-node">${done?'✓':st.pct+'%'}</div><b>${escapeHtml(st.phase)}</b><span>${sub}${st.hold?` · ${st.hold} معلّقة`:''}</span></div>`;}).join('')}</div>`;
+        return `<div class="rd-st ${cls}" role="button" tabindex="0" onclick="openPhaseTasks(${escapeHtml(JSON.stringify(st.phase))})"><div class="rd-node">${done?'✓':st.pct+'%'}</div><b>${escapeHtml(st.phase)}</b><span>${sub}${st.hold?` · ${st.hold} معلّقة`:''}</span></div>`;}).join('')}</div>`;
   }
   // attention
   if(att){
@@ -6550,17 +6670,17 @@ function renderExecutiveAdditions(){
   const ach=document.getElementById('latestAchievements');
   if(ach){
     const completed=tasks.filter(t=>classifyStatus(t)==='مكتملة').sort((a,b)=>(d(b.end)||0)-(d(a.end)||0)).slice(0,5);
-    ach.innerHTML=completed.length?completed.map(t=>`<div class="achievement-item" onclick="openDetail(${JSON.stringify(t.code)})"><span class="achievement-code">${escapeHtml(t.code)}</span><span class="achievement-title">${escapeHtml(t.name)}</span><span class="achievement-date">${fmt(t.end)}</span></div>`).join(''):'<div style="color:var(--muted);font-size:12.5px;padding:24px 20px;text-align:center;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:12px;line-height:1.6;min-height:80px;display:flex;align-items:center;justify-content:center">لا توجد بيانات متاحة حالياً</div>';
+    ach.innerHTML=completed.length?completed.map(t=>`<div class="achievement-item" onclick="openDetail(${escapeHtml(JSON.stringify(t.code))})"><span class="achievement-code">${escapeHtml(t.code)}</span><span class="achievement-title">${escapeHtml(t.name)}</span><span class="achievement-date">${fmt(t.end)}</span></div>`).join(''):'<div style="color:var(--muted);font-size:12.5px;padding:24px 20px;text-align:center;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06);border-radius:12px;line-height:1.6;min-height:80px;display:flex;align-items:center;justify-content:center">لا توجد بيانات متاحة حالياً</div>';
   }
 }
 function renderMilestonesPage(){
   const tb=document.querySelector('#milestonesTable tbody'); if(!tb) return;
-  tb.innerHTML=milestones.slice().sort((a,b)=>d(a.end)-d(b.end)).map(m=>`<tr onclick="openDetail(${JSON.stringify(m.code)})"><td>${escapeHtml(m.code)}</td><td>${escapeHtml(m.name)}</td><td>${fmt(m.start)}</td><td>${fmt(m.end)}</td><td>${escapeHtml(m.notes||'-')}</td></tr>`).join('');
+  tb.innerHTML=milestones.slice().sort((a,b)=>d(a.end)-d(b.end)).map(m=>`<tr onclick="openDetail(${escapeHtml(JSON.stringify(m.code))})"><td>${escapeHtml(m.code)}</td><td>${escapeHtml(m.name)}</td><td>${fmt(m.start)}</td><td>${fmt(m.end)}</td><td>${escapeHtml(m.notes||'-')}</td></tr>`).join('');
 }
 function renderOwnersPage(){
   const el=document.getElementById('ownersList'); if(!el) return;
   const owners=projectOwnerGroups(tasks).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'ar')).slice(0,200);
-  el.innerHTML=owners.map(({key,label,count})=>`<div class="owner-card" onclick="showOwnerTasks(${JSON.stringify(key)})"><b>${escapeHtml(label)}</b><span>${count} مهمة مرتبطة</span></div>`).join('');
+  el.innerHTML=owners.map(({key,label,count})=>`<div class="owner-card" onclick="showOwnerTasks(${escapeHtml(JSON.stringify(key))})"><b>${escapeHtml(label)}</b><span>${count} مهمة مرتبطة</span></div>`).join('');
 }
 function showOwnerTasks(ownerKey){
   showPage('tasks');
@@ -8022,6 +8142,169 @@ function reportJourneyHtml(section,sectionNo='02'){
     '</div>'+
   '</section>';
 }
+// تنزيل ملف نصي (TXT/CSV). كانت أزرار التصدير تستدعي هذه الدالة دون أن تكون معرّفة.
+function downloadTextFile(name,content,mime='text/plain;charset=utf-8'){
+  const blob=new Blob([String(content??'')],{type:mime}); const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+/* ══ تقرير المرحلة ══ */
+const PHASE_REPORT_STATUS={
+  done:{label:'مكتملة',color:'#11795A',cls:'ok'},
+  progress:{label:'قيد التنفيذ',color:'#1D61D1',cls:'ip'},
+  late:{label:'متأخرة',color:'#BE2A40',cls:'dg'},
+  notStarted:{label:'لم تبدأ',color:'#B9B6CC',cls:'ns'},
+  hold:{label:'مرتبطة بموعد التدشين',color:'#8F5D07',cls:'hd'}
+};
+function phaseReportStatusKey(t){
+  const s=classifyStatus(t);
+  if(s==='مكتملة') return 'done';
+  if(s==='معلّقة لحين الموعد') return 'hold';
+  if(isTaskStatusOverdue(t)) return 'late';
+  if(taskStatusFamily(t)==='قيد التنفيذ') return 'progress';
+  return 'notStarted';
+}
+function buildPhaseReport(phase){
+  const phaseIndex=Math.max(0,PROJECT_PHASE_ORDER.indexOf(phase))+1;
+  const list=(tasks||[]).filter(t=>t.phase===phase).slice()
+    .sort((a,b)=>stripHoldMark(a.code).localeCompare(stripHoldMark(b.code),'en',{numeric:true}));
+  const counts={done:0,progress:0,late:0,notStarted:0,hold:0};
+  const items=list.map(t=>{ const key=phaseReportStatusKey(t); counts[key]++; return {task:t,key}; });
+  const total=list.length, eligible=total-counts.hold;
+  const completion=eligible?Math.round(counts.done/eligible*100):0;
+  const lateShare=total?counts.late/total:0;
+  const state=!total?{label:'لا توجد مهام',cls:'ns'}:counts.late===0?{label:'على المسار',cls:'ok'}:lateShare>0.2?{label:'حرجة',cls:'dg'}:{label:'تحتاج متابعة',cls:'wt'};
+  const now=new Date();
+  const pad=n=>String(n).padStart(2,'0');
+  return {
+    phase,phaseIndex,items,counts,total,completion,state,
+    reportId:`RPT-PH${pad(phaseIndex)}-${pad(now.getMonth()+1)}${pad(now.getDate())}`,
+    issuedAt:now.toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'}),
+    lastSync:typeof lastUpdateTime!=='undefined'&&lastUpdateTime?lastUpdateTime.toLocaleTimeString('ar-SA',{timeStyle:'short'}):'—',
+    asOf:now.toLocaleDateString('ar-SA',{day:'numeric',month:'long',year:'numeric'})
+  };
+}
+function phaseReportPct(n,total){ return total?Math.round(n/total*100):0; }
+function renderPhaseReportPanel(){
+  const pr=buildPhaseReport(document.getElementById('report-phase')?.value||'البدء');
+  const out=document.getElementById('report-output'); if(out) out.value=phaseReportText(pr);
+  const k=document.getElementById('report-kpis');
+  if(k){
+    const tiles=[
+      {label:`مهام مرحلة ${pr.phase}`,val:pr.total,color:'#7c5cff'},
+      {label:'نسبة الإنجاز',val:pr.completion+'%',color:'#10e87a'},
+      {label:'قيد التنفيذ',val:pr.counts.progress,color:'#3b82f6'},
+      {label:'متأخرة',val:pr.counts.late,color:'#ff5b6e'}
+    ];
+    k.innerHTML=tiles.map(x=>'<div class="dec-kpi" style="--dk-color:'+x.color+'"><div class="dk-val">'+escapeHtml(x.val)+'</div><div class="dk-label">'+escapeHtml(x.label)+'</div></div>').join('');
+  }
+  const st=document.getElementById('report-submitStatus'); if(st) st.textContent='للتصدير بالتصميم الكامل اختاري «تصدير PDF».';
+}
+function phaseReportDates(t){ return isTaskOnHold(t)?['يُحدد بعد موعد التدشين','']:[formatTaskTableDate(t.start),formatTaskTableDate(t.end)]; }
+function phaseReportText(pr){
+  const c=pr.counts;
+  const lines=[`تقرير مرحلة ${pr.phase} — مشروع حدائق الملك عبدالله`,`رقم التقرير: ${pr.reportId} · تاريخ الإصدار: ${pr.issuedAt}`,`حالة المرحلة: ${pr.state.label}`,'',
+    `مهام المرحلة: ${pr.total}`,`نسبة الإنجاز: ${pr.completion}%`,`مكتملة: ${c.done} · قيد التنفيذ: ${c.progress} · متأخرة: ${c.late} · لم تبدأ: ${c.notStarted}`+(c.hold?` · مرتبطة بموعد التدشين: ${c.hold}`:''),'','سجل مهام المرحلة:'];
+  pr.items.forEach(({task:t,key})=>{ const d=phaseReportDates(t); lines.push(`${stripHoldMark(t.code)} | ${stripHoldMark(t.name)} | ${d[1]?d[0]+' → '+d[1]:d[0]} | ${PHASE_REPORT_STATUS[key].label}`); });
+  return lines.join('\n');
+}
+function phaseReportCsv(pr){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const head=['الكود','المهمة','البداية','النهاية','الحالة'];
+  const body=pr.items.map(({task:t,key})=>{ const d=phaseReportDates(t); return [stripHoldMark(t.code),stripHoldMark(t.name),d[0],d[1],PHASE_REPORT_STATUS[key].label]; });
+  return '﻿'+[head].concat(body).map(r=>r.map(q).join(',')).join('\r\n');
+}
+function phaseReportHtml(pr){
+  const c=pr.counts, e=escapeHtml;
+  const order=['done','progress','late','notStarted','hold'].filter(k=>k!=='hold'||c.hold);
+  const kp=(label,val,sub,color,valColor)=>`<div class="phr-kp" style="--c:${color}"><span>${e(label)}</span><b${valColor?` style="color:${valColor}"`:''}>${e(val)}</b><small>${e(sub)}</small></div>`;
+  const rowsHtml=pr.items.map(({task:t,key})=>{ const d=phaseReportDates(t); const st=PHASE_REPORT_STATUS[key];
+    return `<tr><td class="phr-cd">${e(stripHoldMark(t.code))}</td><td>${e(stripHoldMark(t.name))}</td>${d[1]?`<td>${e(d[0])}</td><td>${e(d[1])}</td>`:`<td colspan="2" class="phr-muted">${e(d[0])}</td>`}<td><span class="phr-pl ${st.cls}">${e(st.label)}</span></td></tr>`; }).join('')
+    ||'<tr><td colspan="5" class="phr-muted" style="text-align:center;padding:18px">لا توجد مهام في هذه المرحلة.</td></tr>';
+  return `<div class="phr">
+<div class="phr-bar"><div class="phr-brand"><img src="/assets/mayadeen-logo-20261124.png" alt="Mayadeen"><div class="phr-bt"><b>PROJECT COMMAND CENTER</b><span>MAYADEEN EVENTS</span></div></div>
+<div class="phr-meta">رقم التقرير <b>${e(pr.reportId)}</b><br>تاريخ الإصدار <b>${e(pr.issuedAt)}</b><br>مصدر البيانات <b>WBS · آخر مزامنة ${e(pr.lastSync)}</b></div></div>
+<div class="phr-in">
+<div class="phr-ttl"><div><div class="phr-eb">تقرير مرحلة · مشروع حدائق الملك عبدالله</div><h1>مرحلة ${e(pr.phase)}</h1><p>جميع مهام المرحلة وحالتها التشغيلية حتى ${e(pr.asOf)}</p></div><span class="phr-state ${pr.state.cls}"><i></i>${e(pr.state.label)}</span></div>
+<div class="phr-kpis">
+${kp('مهام المرحلة',pr.total,'مهمة في WBS','#5B55C7')}
+${kp('نسبة الإنجاز',pr.completion+'%',c.done+' مكتملة','#11795A','#11795A')}
+${kp('قيد التنفيذ',c.progress,phaseReportPct(c.progress,pr.total)+'% من المرحلة','#1D61D1')}
+${kp('متأخرة',c.late,'تجاوزت تاريخ النهاية','#BE2A40',c.late?'#BE2A40':'')}
+${kp('لم تبدأ',c.notStarted,phaseReportPct(c.notStarted,pr.total)+'% من المرحلة','#B9B6CC')}
+</div>
+<div class="phr-card"><div class="phr-ch"><b>توزيع حالة المهام</b><span>${pr.total} مهمة</span></div>
+<div class="phr-stack">${order.map(k=>c[k]?`<span style="width:${c[k]/pr.total*100}%;background:${PHASE_REPORT_STATUS[k].color}"></span>`:'').join('')}</div>
+<div class="phr-lgd" style="grid-template-columns:repeat(${order.length},1fr)">${order.map(k=>`<div><i style="background:${PHASE_REPORT_STATUS[k].color}"></i>${e(PHASE_REPORT_STATUS[k].label)}<b>${c[k]} · ${phaseReportPct(c[k],pr.total)}%</b></div>`).join('')}</div></div>
+<div class="phr-card"><div class="phr-ch"><b>سجل مهام المرحلة</b><span>مرتبة حسب الكود · ${pr.total} مهمة</span></div>
+<table class="phr-tbl"><thead><tr><th>الكود</th><th>المهمة</th><th>البداية</th><th>النهاية</th><th>الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+</div></div>`;
+}
+const PHASE_REPORT_PRINT_CSS=`
+@media print{
+  @page{size:A4;margin:10mm 9mm 14mm;@bottom-right{content:"مركز قيادة المشاريع — ميادين للفعاليات والمعارض";font:8pt Tahoma,Arial,sans-serif;color:#65627E}@bottom-left{content:"صفحة " counter(page) " من " counter(pages);font:8pt Tahoma,Arial,sans-serif;color:#65627E}}
+  #report-print-view{font-size:9pt!important}
+  .phr{direction:rtl;color:#16123A;background:#F3F4F9;font-family:'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact;border-radius:6px;overflow:hidden}
+  .phr-bar{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #E5E3EE;padding:10px 18px}
+  .phr-brand{display:flex;align-items:center;gap:10px}
+  .phr-brand img{height:34px;width:auto}
+  .phr-bt{border-inline-start:1px solid #E5E3EE;padding-inline-start:10px;line-height:1.25}
+  .phr-bt b{display:block;font-size:8pt;letter-spacing:.06em;color:#211D50}
+  .phr-bt span{font-size:7pt;color:#65627E;letter-spacing:.05em}
+  .phr-meta{text-align:left;font-size:7.5pt;color:#65627E;line-height:1.6}
+  .phr-meta b{color:#16123A}
+  .phr-in{padding:12px 18px 14px}
+  .phr-ttl{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+  .phr-eb{font-size:8pt;color:#5B55C7;font-weight:700}
+  .phr-ttl h1{margin:2px 0 0;font-size:17pt;color:#16123A}
+  .phr-ttl p{margin:2px 0 0;color:#65627E;font-size:8.5pt}
+  .phr-state{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:7px;border:1px solid;font-weight:700;font-size:8.5pt;white-space:nowrap}
+  .phr-state i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+  .phr-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:9px}
+  .phr-kp{background:#fff;border:1px solid #E5E3EE;border-radius:9px;padding:8px 10px;position:relative;break-inside:avoid}
+  .phr-kp::before{content:"";position:absolute;top:0;right:10px;left:10px;height:2px;background:var(--c)}
+  .phr-kp span{display:block;color:#65627E;font-size:7.5pt}
+  .phr-kp b{display:block;font-size:16pt;line-height:1.3;color:#16123A}
+  .phr-kp small{color:#65627E;font-size:7pt}
+  .phr-card{background:#fff;border:1px solid #E5E3EE;border-radius:9px;padding:10px 11px;margin-bottom:9px}
+  .phr-ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .phr-ch b{font-size:9.5pt;color:#16123A}
+  .phr-ch span{color:#65627E;font-size:7.5pt}
+  .phr-stack{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#F0EFF7;margin-bottom:8px}
+  .phr-lgd{display:grid;gap:8px}
+  .phr-lgd div{font-size:8pt;color:#47445F}
+  .phr-lgd i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
+  .phr-lgd b{display:block;color:#16123A;font-size:9.5pt;margin-top:1px}
+  .phr-tbl{width:100%;border-collapse:collapse;font-size:8.5pt}
+  .phr-tbl thead{display:table-header-group}
+  .phr-tbl th{background:#F0EFF7;color:#47445F;text-align:right;padding:6px 7px;font-size:7.5pt}
+  .phr-tbl td{padding:6px 7px;border-bottom:1px solid #F0EFF7}
+  .phr-tbl tr{break-inside:avoid}
+  .phr-tbl tbody tr:nth-child(even) td{background:#FBFBFE}
+  .phr-cd{color:#5B55C7;font-weight:700;white-space:nowrap}
+  .phr-muted{color:#65627E}
+  .phr-pl{display:inline-block;padding:1px 7px;border-radius:5px;font-size:7.5pt;font-weight:700;white-space:nowrap;border:1px solid}
+  .ok{background:#E7F5EF;color:#11795A;border-color:#BFE3D2}
+  .ip{background:#EAF1FD;color:#1D61D1;border-color:#C5D9F6}
+  .ns{background:#F0EFF7;color:#47445F;border-color:#E5E3EE}
+  .dg{background:#FDECEE;color:#BE2A40;border-color:#F4C6CD}
+  .wt,.hd{background:#FFF5DD;color:#8F5D07;border-color:#EED9A6}
+}`;
+function generatePhaseReportPdf(pr){
+  const el=document.getElementById('report-print-view'); if(!el) return;
+  el.innerHTML=phaseReportHtml(pr);
+  let style=document.getElementById('phase-report-print-style');
+  if(!style){ style=document.createElement('style'); style.id='phase-report-print-style'; document.head.appendChild(style); }
+  style.textContent=PHASE_REPORT_PRINT_CSS;
+  const appDiv=document.getElementById('app'); const prevDisplay=appDiv?appDiv.style.display:'';
+  const prevTitle=document.title; document.title=`تقرير مرحلة ${pr.phase} - ${pr.reportId}`;
+  function restore(){ if(appDiv) appDiv.style.display=prevDisplay||'flex'; document.title=prevTitle; style.textContent=''; el.innerHTML=''; window.removeEventListener('afterprint',restore); }
+  window.addEventListener('afterprint',restore);
+  if(appDiv) appDiv.style.display='none';
+  // ننتظر تحميل الشعار قبل فتح نافذة الطباعة.
+  const img=el.querySelector('img'); const go=()=>setTimeout(()=>{ window.print(); },120);
+  if(img&&!img.complete){ img.onload=go; img.onerror=go; setTimeout(()=>{ if(!img.complete) go(); },2500); } else go();
+}
 function generatePdfReport(type='daily'){
   const r=buildReportData(type);
   const el=document.getElementById('report-print-view'); if(!el) return;
@@ -8134,6 +8417,8 @@ function syncWeeklyPendingSnapshot(report,force=false){
 function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
   const out=document.getElementById('report-output'); if(!out) return;
   const type=document.getElementById('report-type')?.value||'daily';
+  const phaseSel=document.getElementById('report-phase'); if(phaseSel) phaseSel.style.display=type==='phaseReport'?'':'none';
+  if(type==='phaseReport') return renderPhaseReportPanel();
   const report=buildReportData(type);
   out.value=buildReportText(type);
   const k=document.getElementById('report-kpis');
@@ -8153,6 +8438,13 @@ function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
 async function downloadGeneratedReport(format){
   const type=document.getElementById('report-type')?.value||'daily';
   if(['weekly','weeklyAchievement'].includes(type)&&weeklyPendingSnapshotPromise) await weeklyPendingSnapshotPromise;
+  if(type==='phaseReport'){
+    const pr=buildPhaseReport(document.getElementById('report-phase')?.value||'البدء');
+    if(format==='pdf') return generatePhaseReportPdf(pr);
+    if(format==='csv') return downloadTextFile(`mayadeen-phase-${pr.phaseIndex}.csv`,phaseReportCsv(pr),'text/csv;charset=utf-8');
+    if(format==='ppt-outline'){ const st=document.getElementById('report-submitStatus'); if(st) st.textContent='تقرير المرحلة متاح بصيغة PDF وCSV فقط.'; return; }
+    return downloadTextFile(`mayadeen-phase-${pr.phaseIndex}.txt`,phaseReportText(pr));
+  }
   const r=buildReportData(type);
   if(format==='pdf')return generatePdfReport(type);
   if(format==='ppt-outline')return generatePptxReport(type);
