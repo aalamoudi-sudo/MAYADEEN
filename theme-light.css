@@ -1456,3 +1456,7 @@
 :root[data-theme="light"] .tf-link-form input{background:#fff;border-color:var(--lm-border);color:var(--lm-text)}
 :root[data-theme="light"] .tf-link-check.ok{color:#1E6B3A}
 :root[data-theme="light"] .tf-link-check.err{color:#A12C2C}
+
+:root[data-theme="light"] .tf-pop-opt.up{background:var(--lm-brand-soft);border-color:var(--lm-border);color:var(--lm-brand)}
+:root[data-theme="light"] .tf-pop-opt.up:hover{background:#E9E3FF}
+:root[data-theme="light"] .tf-pop-opt.up small{color:var(--lm-text-muted,#6B7280)}

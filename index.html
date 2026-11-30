@@ -1433,6 +1433,12 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 .tf-cell-upload:focus-within{box-shadow:0 0 0 2px rgba(167,139,250,.8)}
 .tf-cell-upload-label{display:none}
 .tf-cell-upload.is-empty:hover .tf-cell-upload-label,.tf-cell-upload.is-empty:focus-within .tf-cell-upload-label{display:inline}
+button.tf-cell-upload{border:0;background:transparent;font:inherit;font-size:12px;font-weight:800}
+.tf-pop-opt.up{position:relative;box-sizing:border-box;background:rgba(124,92,255,.1);border-color:rgba(167,139,250,.38);color:#e4dcff;font-size:12.5px}
+.tf-pop-opt.up:hover,.tf-pop-opt.up:focus-visible{background:rgba(124,92,255,.2);outline:none}
+.tf-pop-opt.up span{display:flex;flex-direction:column;gap:1px}
+.tf-pop-opt.up small{font-size:10.5px;font-weight:600;color:#9eacd0}
+.tf-pop-opt.up input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .tf-cell-upload.is-busy{opacity:.55;pointer-events:none}
 @media (hover:none){.tf-cell-upload.is-empty .tf-cell-upload-label{display:inline}}
 #tasks .task-table .task-col-files{width:120px}
@@ -5919,7 +5925,7 @@ function taskFilesCellHtml(r){
   const info=taskFilesFor(r.code); const n=(info.files||[]).length; const code=escapeHtml(r.code); const label=escapeHtml(stripHoldMark(r.code)||'');
   const locked=info.status==='approved';
   const count=n?`<button type="button" class="tf-att" data-task-id="${code}" aria-label="عرض ${n} مرفق للمهمة ${label}" onclick="event.stopPropagation();openTaskFiles(this.dataset.taskId)">${TF_CLIP_SVG}<span>${n}</span>${locked?`<span class="tf-lock" title="معتمدة">${TF_LOCK_SVG}</span>`:''}</button>`:'';
-  const upload=!locked&&canUploadTaskFiles(r)?`<label class="tf-cell-upload${n?'':' is-empty'}" title="رفع ملف" onclick="event.stopPropagation()">${TF_UPLOAD_SVG}<span class="tf-cell-upload-label">رفع ملف</span><input type="file" class="tf-file-input" accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" aria-label="رفع ملف للمهمة ${label}" onchange="uploadTaskFile(this,true)"></label>`:'';
+  const upload=!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-cell-upload${n?'':' is-empty'}" title="رفع ملف أو رابط Drive" data-task-id="${code}" aria-haspopup="menu" aria-label="رفع ملف أو إضافة رابط Drive للمهمة ${label}" onclick="event.stopPropagation();openUploadPopover(this.dataset.taskId,this)">${TF_UPLOAD_SVG}<span class="tf-cell-upload-label">رفع ملف</span></button>`:'';
   if(!count&&!upload) return '<span class="amanah-note-empty">—</span>';
   return `<div class="tf-cell">${count}${count&&upload?'<span class="tf-sep" aria-hidden="true"></span>':''}${upload}</div>`;
 }
@@ -5930,7 +5936,7 @@ function taskApprovalBadgeHtml(r){
 }
 /* قائمة اعتماد صغيرة تحت الخلية بدل نافذة التفاصيل */
 function closeApprovalPopover(){ document.getElementById('tfApprovalPop')?.remove(); document.removeEventListener('mousedown',approvalPopoverOutside,true); document.removeEventListener('keydown',approvalPopoverKey,true); window.removeEventListener('resize',closeApprovalPopover); document.removeEventListener('scroll',closeApprovalPopover,true); }
-function approvalPopoverOutside(e){ const pop=document.getElementById('tfApprovalPop'); if(pop&&!pop.contains(e.target)&&!e.target.closest?.('.tf-appr-cell')) closeApprovalPopover(); }
+function approvalPopoverOutside(e){ const pop=document.getElementById('tfApprovalPop'); if(pop&&!pop.contains(e.target)&&!e.target.closest?.('.tf-appr-cell,.tf-cell-upload')) closeApprovalPopover(); }
 function approvalPopoverKey(e){ if(e.key==='Escape'){ const a=document.getElementById('tfApprovalPop')?.dataset.anchor; closeApprovalPopover(); document.querySelector(`.tf-appr-cell[data-task-id="${CSS.escape(a||'')}"]`)?.focus(); } }
 function openApprovalPopover(code,anchor){
   const existing=document.getElementById('tfApprovalPop'); if(existing&&existing.dataset.anchor===code){ closeApprovalPopover(); return; }
@@ -5950,6 +5956,23 @@ function openApprovalPopover(code,anchor){
   pop.style.top=(top+window.scrollY)+'px'; pop.style.left=(left+window.scrollX)+'px';
   setTimeout(()=>{ document.addEventListener('mousedown',approvalPopoverOutside,true); document.addEventListener('keydown',approvalPopoverKey,true); window.addEventListener('resize',closeApprovalPopover); document.addEventListener('scroll',closeApprovalPopover,{capture:true,passive:true}); },0);
   pop.querySelector('button')?.focus();
+}
+/* قائمة رفع صغيرة: ملف من الجهاز أو رابط Google Drive */
+function openUploadPopover(code,anchor){
+  const existing=document.getElementById('tfApprovalPop'); if(existing&&existing.dataset.anchor==='up:'+code){ closeApprovalPopover(); return; }
+  closeApprovalPopover();
+  const c=escapeHtml(code);
+  const pop=document.createElement('div'); pop.id='tfApprovalPop'; pop.className='tf-pop tf-up-pop'; pop.dataset.anchor='up:'+code; pop.setAttribute('role','menu'); pop.setAttribute('aria-label',`إضافة مرفق للمهمة ${stripHoldMark(code)||''}`);
+  pop.innerHTML=`<p class="tf-pop-t">إضافة مرفق</p>
+<label class="tf-pop-opt up" role="menuitem" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.querySelector('input').click()}">${TF_UPLOAD_SVG}<span>رفع ملف من الجهاز<small>حتى 20 ميجا</small></span><input type="file" class="tf-file-input" accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${c}" onchange="closeApprovalPopover();uploadTaskFile(this,true)"></label>
+<button type="button" class="tf-pop-opt up" role="menuitem" data-task-id="${c}" onclick="closeApprovalPopover();openTaskFiles(this.dataset.taskId);setTimeout(()=>toggleTaskLinkForm(true),30)">🔗<span>إضافة رابط Google Drive<small>للملفات الكبيرة</small></span></button>`;
+  document.body.appendChild(pop);
+  const r=anchor.getBoundingClientRect(); const w=pop.offsetWidth, h=pop.offsetHeight;
+  let top=r.bottom+6; if(top+h>window.innerHeight-8) top=Math.max(8,r.top-h-6);
+  let left=r.right-w; left=Math.min(Math.max(8,left),window.innerWidth-w-8);
+  pop.style.top=(top+window.scrollY)+'px'; pop.style.left=(left+window.scrollX)+'px';
+  setTimeout(()=>{ document.addEventListener('mousedown',approvalPopoverOutside,true); document.addEventListener('keydown',approvalPopoverKey,true); window.addEventListener('resize',closeApprovalPopover); document.addEventListener('scroll',closeApprovalPopover,{capture:true,passive:true}); },0);
+  pop.querySelector('.tf-pop-opt')?.focus();
 }
 function taskFilesSectionHtml(r,compact){
   const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
