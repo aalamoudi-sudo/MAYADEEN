@@ -910,6 +910,9 @@ function doPostRouter_(e) {
     if (payload.action === 'task_file_upload') {
       return json_({ ok: true, message: 'تم رفع الملف.', data: uploadTaskFile_(payload, session) });
     }
+    if (payload.action === 'task_file_link_add') {
+      return json_({ ok: true, message: 'تمت إضافة الرابط.', data: addTaskFileLink_(payload, session) });
+    }
     if (payload.action === 'task_file_delete') {
       return json_({ ok: true, message: 'تم حذف الملف.', data: deleteTaskFile_(payload, session) });
     }
@@ -2581,7 +2584,7 @@ const TASK_FILE_ALLOWED_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc'
 const TASK_FILE_STATUS = { pending: 'pending', approved: 'approved', rejected: 'rejected' };
 
 function getTaskFileHeaders_() {
-  return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at'];
+  return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at', 'link_url'];
 }
 function getTaskFileApprovalHeaders_() {
   return ['task_code', 'status', 'reason', 'decided_by', 'decided_by_username', 'decided_at', 'updated_at'];
@@ -2727,6 +2730,42 @@ function uploadTaskFile_(payload, session) {
   }
 }
 
+// رابط Google Drive للملفات الكبيرة: يُحفظ الرابط فقط، وصلاحيات المشاركة تُدار من Drive.
+const TASK_FILE_LINK_RE = /^https:\/\/(drive|docs)\.google\.com\/[^\s<>"']+$/i;
+
+function addTaskFileLink_(payload, session) {
+  const found = findWbsTaskByCode_(payload.task_code);
+  requireRecordPathAccess_(session, found.task, found.context);
+  const url = String(payload.url || '').trim();
+  if (!TASK_FILE_LINK_RE.test(url) || url.length > 1000) throw new Error('الرابط يجب أن يكون من Google Drive أو Google Docs.');
+  let title = String(payload.title || '').replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, 180);
+  if (!title) title = 'رابط Google Drive';
+  if (/^[=+\-@]/.test(title)) title = "'" + title;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+    const approval = taskApprovalRecord_(payload.task_code, readSheetObjects_(approvalsSheet).rows);
+    if (approval && approval.status === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ لا يمكن إضافة روابط جديدة.');
+    const code = taskCodeKey_(getField_(found.task, WBS_FIELD_ALIASES.taskId));
+    const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+    const record = {
+      file_id: 'TF-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
+      task_code: code, task_name: String(getField_(found.task, WBS_FIELD_ALIASES.taskName) || ''),
+      file_name: title, mime_type: 'link/google-drive', size_bytes: 0, drive_file_id: '',
+      uploaded_by: session.display_name || session.username, uploaded_by_username: session.username,
+      uploaded_at: new Date(), is_deleted: false, deleted_by: '', deleted_at: '', link_url: url
+    };
+    writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), record);
+    if (!approval || approval.status !== TASK_FILE_STATUS.pending) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
+    appendAuditLog_({ action: 'task_file_link_add', operation: 'إضافة رابط Drive لمهمة', updated_by: record.uploaded_by, record: code, new_value: title + ' — ' + url, status: 'success' }, ss);
+    return { task_code: code, summary: buildTaskFilesSummary_(ss)[code] || null };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function deleteTaskFile_(payload, session) {
   const fileId = String(payload.file_id || '').trim();
   if (!fileId) throw new Error('معرّف الملف مطلوب.');
@@ -2744,7 +2783,7 @@ function deleteTaskFile_(payload, session) {
     if (approval && approval.status === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ لا يمكن حذف ملفاتها.');
     const updated = Object.assign({}, file, { is_deleted: true, deleted_by: session.display_name || session.username, deleted_at: new Date() });
     writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), updated, file._row);
-    try { DriveApp.getFileById(file.drive_file_id).setTrashed(true); } catch (err) { Logger.log('[task_files] trash failed: ' + err); }
+    if (file.drive_file_id) { try { DriveApp.getFileById(file.drive_file_id).setTrashed(true); } catch (err) { Logger.log('[task_files] trash failed: ' + err); } }
     appendAuditLog_({ action: 'task_file_delete', operation: 'حذف ملف مهمة', updated_by: updated.deleted_by, record: file.task_code, previous_value: file.file_name, status: 'success' }, ss);
     return { task_code: taskCodeKey_(file.task_code), summary: buildTaskFilesSummary_(ss)[taskCodeKey_(file.task_code)] || null };
   } finally {
@@ -2761,6 +2800,7 @@ function downloadTaskFile_(payload, session) {
   if (!sheet) throw new Error('الملف غير موجود.');
   const file = readSheetObjects_(sheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
   if (!file) throw new Error('الملف غير موجود.');
+  if (!file.drive_file_id) throw new Error('هذا رابط Drive؛ افتحه من زر «فتح الرابط».');
   const blob = DriveApp.getFileById(file.drive_file_id).getBlob();
   appendAuditLog_({ action: 'task_file_download', operation: 'فتح/تحميل ملف مهمة', updated_by: session.display_name || session.username, record: file.task_code, reference: file.file_name, status: 'success' }, ss);
   return { file_id: fileId, file_name: file.file_name, mime_type: blob.getContentType() || file.mime_type, data_base64: Utilities.base64Encode(blob.getBytes()) };
@@ -2796,7 +2836,7 @@ function decideTaskFiles_(payload, session) {
 
 function publicTaskFile_(r) {
   const at = r.uploaded_at instanceof Date ? r.uploaded_at.toISOString() : String(r.uploaded_at || '');
-  return { file_id: String(r.file_id || ''), file_name: String(r.file_name || ''), mime_type: r.mime_type, size_bytes: Number(r.size_bytes) || 0, uploaded_by: r.uploaded_by, uploaded_at: at };
+  return { link_url: String(r.link_url || ''), file_id: String(r.file_id || ''), file_name: String(r.file_name || ''), mime_type: r.mime_type, size_bytes: Number(r.size_bytes) || 0, uploaded_by: r.uploaded_by, uploaded_at: at };
 }
 
 // ملخص لكل مهمة: الحالة وآخر قرار وقائمة الملفات (بدون محتوى الملفات).

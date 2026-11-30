@@ -1448,6 +1448,19 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 .tf-section{margin-top:12px;padding:14px;border:1px solid rgba(124,92,255,.18);border-radius:12px;background:rgba(124,92,255,.05)}
 .tf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .tf-head b{font-size:14px}
+.tf-add-row{display:flex;gap:8px;margin-top:4px}
+.tf-add-row .tf-upload{flex:1;margin:0;background:transparent;font:inherit;font-weight:800}
+.tf-add-row label.tf-upload{position:relative}
+.tf-drive-ico{display:inline-flex;color:#93c5fd}
+.tf-link-tag{display:inline-block;margin-inline-start:6px;padding:0 6px;border-radius:5px;background:rgba(59,130,246,.15);color:#93c5fd;font-size:10.5px;font-weight:700;vertical-align:middle}
+a.tf-btn{text-decoration:none}
+.tf-link-form{display:none;margin-top:10px;padding:12px;border:1px solid rgba(167,139,250,.25);border-radius:10px;background:rgba(255,255,255,.02)}
+.tf-link-form.open{display:block}
+.tf-link-form label{display:block;font-size:11.5px;color:#9eacd0;font-weight:700;margin-bottom:8px}
+.tf-link-form input{display:block;width:100%;margin-top:4px;height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit}
+.tf-link-form input:focus{outline:2px solid #a78bfa;outline-offset:1px}
+.tf-link-check{font-size:11px;font-weight:700;margin:-4px 0 8px;min-height:0}
+.tf-link-check.ok{color:#86efac}.tf-link-check.err{color:#fca5a5}
 .tf-appr-cell{display:inline-flex;align-items:center;min-height:30px;padding:3px 6px;margin:-3px -6px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .tf-appr-cell:hover{background:rgba(124,92,255,.12)}
 .tf-appr-cell:focus-visible{outline:2px solid #a78bfa;outline-offset:1px}
@@ -5941,8 +5954,9 @@ function openApprovalPopover(code,anchor){
 function taskFilesSectionHtml(r,compact){
   const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
   const code=escapeHtml(r.code); const locked=st==='approved';
-  const fileRows=files.map(f=>`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>رفعه: ${escapeHtml(f.uploaded_by||'-')} · ${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'view',this)">عرض</button><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
-  const upload=!locked&&canUploadTaskFiles(r)?`<label class="tf-upload">⬆ رفع ملف<input type="file" hidden accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><div class="tf-meta" style="margin-top:6px">حتى 20 ميجا · PDF أو صور أو ملفات Office</div>`:'';
+  const fileRows=files.map(f=>f.link_url?`<div class="tf-file"><span aria-hidden="true" class="tf-drive-ico">${TF_DRIVE_SVG}</span><span class="tf-name">${escapeHtml(f.file_name)}<span class="tf-link-tag">رابط Drive</span><small>${escapeHtml(formatTaskFileDate(f.uploaded_at))}</small></span><a class="tf-btn" href="${escapeHtml(safeDriveUrl(f.link_url))}" target="_blank" rel="noopener noreferrer">فتح الرابط</a>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`:`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
+  const upload=!locked&&canUploadTaskFiles(r)?`<div class="tf-add-row"><label class="tf-upload">⬆ رفع ملف<input type="file" class="tf-file-input" accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><button type="button" class="tf-upload" onclick="toggleTaskLinkForm(true)">${TF_DRIVE_SVG} إضافة رابط Drive</button></div><div class="tf-meta" style="margin-top:6px">الملفات حتى 20 ميجا · الأكبر منها أضفها كرابط Drive</div>
+<div class="tf-link-form" id="tfLinkForm"><label>رابط الملف أو المجلد<input type="url" id="tfLinkUrl" dir="ltr" placeholder="https://drive.google.com/…" oninput="validateTaskLinkInput()"></label><div class="tf-link-check" id="tfLinkCheck" role="status"></div><label>اسم يظهر في القائمة<input type="text" id="tfLinkTitle" maxlength="180" placeholder="مثال: فيديو المحاكاة النهائي"></label><div class="tf-meta">تأكد أن الرابط مشارك مع منسوبي الأمانة قبل الإضافة.</div><div class="tf-actions"><button type="button" class="tf-btn" data-task-id="${code}" onclick="addTaskFileLink(this.dataset.taskId,this)">إضافة الرابط</button><button type="button" class="tf-btn ghost" onclick="toggleTaskLinkForm(false)">إلغاء</button></div></div>`:'';
   let decisions='';
   if(canApproveTaskFiles()){
     // الاعتماد نهائي: بعد «معتمد» لا تظهر أي أزرار قرار.
@@ -5951,6 +5965,19 @@ function taskFilesSectionHtml(r,compact){
   if(!files.length&&!upload&&!decisions) return '';
   const decided=(st==='approved'||st==='rejected')&&info.decided_by?`<div class="tf-meta" style="margin-top:6px">${st==='approved'?'اعتمدها':'قرار'}: ${escapeHtml(info.decided_by)} · ${escapeHtml(formatTaskFileDate(info.decided_at))}</div>`:'';
   return `<div class="tf-section${compact?' is-compact':''}" id="taskFilesSection"><div class="tf-head"><b>${compact?'الملفات':'الملفات والاعتماد'}</b>${st?`<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]}</span>`:''}</div>${fileRows||'<div class="tf-meta" style="margin-bottom:8px">لا توجد ملفات مرفوعة.</div>'}${upload}${decided}${decisions}<div class="tf-msg" id="taskFilesMsg" role="status"></div></div>`;
+}
+const TF_DRIVE_SVG='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M8.5 3h7l6 10.5-3.5 6h-12L2.5 13.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 3 15 14.5H2.5M15.5 3 9 14.5M18 19.5l-3-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const TASK_LINK_RE=/^https:\/\/(drive|docs)\.google\.com\/[^\s<>"']+$/i;
+function safeDriveUrl(u){ return TASK_LINK_RE.test(String(u||''))?String(u):'#'; }
+function toggleTaskLinkForm(open){ const f=document.getElementById('tfLinkForm'); if(!f) return; f.classList.toggle('open',!!open); if(open) document.getElementById('tfLinkUrl')?.focus(); }
+function validateTaskLinkInput(){ const v=String(document.getElementById('tfLinkUrl')?.value||'').trim(); const c=document.getElementById('tfLinkCheck'); if(!c) return false; const ok=TASK_LINK_RE.test(v); c.textContent=!v?'':ok?'✓ رابط Google Drive صحيح':'الرابط يجب أن يبدأ بـ https://drive.google.com أو https://docs.google.com'; c.className='tf-link-check'+(v?(ok?' ok':' err'):''); return ok; }
+async function addTaskFileLink(code,btn){
+  if(!validateTaskLinkInput()) return document.getElementById('tfLinkUrl')?.focus();
+  btn.disabled=true;
+  try{
+    const data=await taskFilesRequest({action:'task_file_link_add',task_code:code,url:document.getElementById('tfLinkUrl').value.trim(),title:String(document.getElementById('tfLinkTitle')?.value||'').trim()});
+    applyTaskFilesSummary(code,data.summary); showAppToast('تمت إضافة الرابط.');
+  }catch(e){ btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر إضافة الرابط.'),'err'); }
 }
 function setTaskFilesMsg(text,kind){ const m=document.getElementById('taskFilesMsg'); if(m){ m.textContent=text||''; m.className='tf-msg'+(text?' '+(kind||'info'):''); } }
 function taskFilesError(e,fallback){ const msg=String(e?.message||''); if(/outside the authenticated path scope/i.test(msg)) return 'لا تملك صلاحية الرفع على مهام هذا المسار.'; if(/[؀-ۿ]/.test(msg)) return msg.replace(/^Forbidden:\s*/,''); return sanitizeUserError(e,fallback); }
@@ -5978,7 +6005,11 @@ async function uploadTaskFile(input,fromCell){
   const say=(text,kind)=>fromCell?showAppToast(text):setTaskFilesMsg(text,kind);
   const ext=(file.name.split('.').pop()||'').toLowerCase();
   if(!TASK_FILE_EXTENSIONS.includes(ext)) return say('نوع الملف غير مسموح.','err');
-  if(file.size>TASK_FILE_MAX_BYTES) return say('حجم الملف أكبر من 20 ميجا.','err');
+  if(file.size>TASK_FILE_MAX_BYTES){
+    const msg=`الملف أكبر من 20 ميجا (${formatFileSize(file.size)}). ارفعه على Google Drive وأضف رابطه هنا.`;
+    if(fromCell){ openTaskFiles(code); setTimeout(()=>{ setTaskFilesMsg(msg,'err'); toggleTaskLinkForm(true); },30); return; }
+    setTaskFilesMsg(msg,'err'); toggleTaskLinkForm(true); return;
+  }
   const holder=input.closest('.tf-cell-upload'); holder?.classList.add('is-busy');
   say(`جارٍ رفع ${file.name}…`,'info');
   try{

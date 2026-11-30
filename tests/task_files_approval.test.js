@@ -33,3 +33,13 @@ test('only users flagged can_approve_task_files can decide, and downloads requir
 test('inline handlers escape JSON task codes inside HTML attributes', () => {
   assert.doesNotMatch(html, /onclick="\w+\(\$\{JSON\.stringify\([^)]*\)\}/);
 });
+
+test('large files can be attached as Google Drive links with the same approval rules', () => {
+  const add = fnBody('addTaskFileLink_');
+  assert.match(add, /requireRecordPathAccess_\(session, found\.task, found\.context\)/);
+  assert.match(add, /TASK_FILE_LINK_RE\.test\(url\)/);
+  assert.match(add, /approval\.status === TASK_FILE_STATUS\.approved\) throw/);
+  assert.match(gs, /const TASK_FILE_LINK_RE = \/\^https:\\\/\\\/\(drive\|docs\)\\\.google\\\.com\\\//);
+  assert.match(html, /rel="noopener noreferrer">فتح الرابط<\/a>/);
+  assert.match(html, /الأكبر منها أضفها كرابط Drive/);
+});

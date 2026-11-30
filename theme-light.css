@@ -1449,3 +1449,10 @@
 :root[data-theme="light"] .tf-pop-opt.ok{background:#E7F6EC;border-color:#A8DDB9;color:#1E6B3A}
 :root[data-theme="light"] .tf-pop-opt.no{background:#FDECEC;border-color:#F2B8B8;color:#A12C2C}
 :root[data-theme="light"] .tf-pop-link{color:var(--lm-brand);border-top-color:var(--lm-border)}
+:root[data-theme="light"] .tf-drive-ico,:root[data-theme="light"] .tf-link-tag{color:#1D61D1}
+:root[data-theme="light"] .tf-link-tag{background:#EAF1FD}
+:root[data-theme="light"] .tf-link-form{background:#fff;border-color:var(--lm-brand-border)}
+:root[data-theme="light"] .tf-link-form label{color:var(--lm-text3)}
+:root[data-theme="light"] .tf-link-form input{background:#fff;border-color:var(--lm-border);color:var(--lm-text)}
+:root[data-theme="light"] .tf-link-check.ok{color:#1E6B3A}
+:root[data-theme="light"] .tf-link-check.err{color:#A12C2C}
