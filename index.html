@@ -783,6 +783,9 @@ select option{background:#0f1220}
 
 .escalation-preview-modal{direction:rtl;max-height:calc(100vh - 72px);overflow:auto;scrollbar-width:thin}
 .escalation-preview-modal>.modal-close{display:none}
+.escalation-preview-modal.task-files-modal{position:relative}
+.escalation-preview-modal.task-files-modal>.modal-close{display:flex;align-items:center;justify-content:center;position:absolute;top:18px;left:18px;width:34px;height:34px;padding:0;border-radius:10px;font-size:0;float:none;z-index:2}
+.escalation-preview-modal.task-files-modal>.modal-close::before{content:"✕";font-size:15px;line-height:1}
 .email-html-preview{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:12px;color:#222;max-height:360px;overflow:auto}
 .escalation-preview-modal h2{margin:0 0 14px;color:#eef1ff;font-size:20px;font-weight:900}
 .escalation-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -2672,7 +2675,7 @@ a.tf-btn{text-decoration:none}
 <!-- MODAL -->
 <div class="modal" id="modal">
   <div class="modal-box">
-    <button class="modal-close" onclick="closeModal()">✕ إغلاق</button>
+    <button class="modal-close" onclick="closeModal()" aria-label="إغلاق">✕ إغلاق</button>
     <div id="modalContent"></div>
   </div>
 </div>
@@ -3261,7 +3264,7 @@ function openSidebarDrawer(){document.getElementById('app')?.classList.add('side
 function closeSidebarDrawer(){document.getElementById('app')?.classList.remove('sidebar-open');document.body.style.overflow='';}
 function toggleSidebarCollapse(){const app=document.getElementById('app'); if(!app||isMobileShell()) return; const on=!app.classList.contains('sidebar-collapsed'); app.classList.toggle('sidebar-collapsed',on); safeLocalSet('mayadeen.sidebarCollapsed',on?'1':'0');}
 function toggleNavGroup(btn){const group=btn.closest('.nav-group'); if(!group) return; group.classList.toggle('collapsed'); safeLocalSet('mayadeen.navGroup.'+group.dataset.navGroup,group.classList.contains('collapsed')?'1':'0');}
-document.addEventListener('keydown',e=>{if(e.key==='Escape') closeSidebarDrawer();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){ closeSidebarDrawer(); if(document.getElementById('modal')?.querySelector('.task-files-modal')&&document.getElementById('modal').classList.contains('active')&&!document.getElementById('tfApprovalPop')) closeModal(); }});
 document.addEventListener('DOMContentLoaded',function(){
   document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
   document.querySelectorAll('.nav-group').forEach(g=>{if(safeLocalGet('mayadeen.navGroup.'+g.dataset.navGroup)==='1') g.classList.add('collapsed');});
@@ -5457,7 +5460,7 @@ ${taskFilesSectionHtml(r)}
 ${ownershipHtml(own)}
 ${depHtml}`; document.getElementById('modal').classList.add('active');}
 
-function closeModal(){document.getElementById('modal').classList.remove('active');document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('escalation-preview-modal','daily-completion-modal');if(typeof closeInquiryComposerState==='function')closeInquiryComposerState()} function closeDrawer(){document.getElementById('drawer').classList.remove('active');if(typeof closeInquiryViewState==='function')closeInquiryViewState()}
+function closeModal(){document.getElementById('modal').classList.remove('active');document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('escalation-preview-modal','daily-completion-modal','task-files-modal');if(typeof closeInquiryComposerState==='function')closeInquiryComposerState()} function closeDrawer(){document.getElementById('drawer').classList.remove('active');if(typeof closeInquiryViewState==='function')closeInquiryViewState()}
 function getConfiguredApiUrl(){
   // Staging uses the configured Google Apps Script URL only; no LocalStorage تعويض عرضي is used for dashboard data.
   const v=(DEFAULT_API_URL||'').trim();
