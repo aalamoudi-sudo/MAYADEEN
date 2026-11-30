@@ -1454,7 +1454,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 .chip-approval b{background:rgba(234,179,8,.18)!important;color:#fde68a!important}
 
 #tasks .task-table .task-col-duration{width:120px}
-#tasks .task-table .task-col-date{width:130px;white-space:nowrap;text-overflow:clip}
+#tasks .task-table .task-col-date{width:130px;white-space:nowrap;text-overflow:clip;font-variant-numeric:tabular-nums}
 #tasks .task-table .task-col-action{width:110px;text-align:center}
 #tasks .task-table .escalate-btn{width:84px;min-height:32px;height:32px;padding:0 12px;white-space:nowrap}
 .task-overflow-text{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;direction:rtl}
@@ -3345,7 +3345,7 @@ function normalizedDate(value){
 }
 function d(s){return normalizedDate(s);}
 function isoDate(s){const x=normalizedDate(s); return x?dateToKey_(x):'';}
-function fmt(s){const x=normalizedDate(s); return x?x.toLocaleDateString('ar-SA',{timeZone:'UTC'}):'-';}
+function fmt(s){const x=normalizedDate(s); return x?x.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{timeZone:'UTC'}):'-';}
 function formatTaskTableDate(value){const formatted=fmt(value); return formatted==='-'?'—':formatted;}
 function fmtDMY(s){const x=normalizedDate(s); if(!x) return '-'; return `${String(x.getUTCDate()).padStart(2,'0')}/${String(x.getUTCMonth()+1).padStart(2,'0')}/${x.getUTCFullYear()}`;}
 
@@ -4101,7 +4101,7 @@ function renderWorkflowBox(targetId,metaId,steps,stage,owner,due){
     </div>`;
   }
 }
-function money(v){return Number(v||0).toLocaleString('ar-SA')+' ر.س';}
+function money(v){return Number(v||0).toLocaleString('ar-SA-u-ca-gregory-nu-latn')+' ر.س';}
 function priorityColor(v){return v==='عاجل'?'#ff4d6a':v==='مرتفع'?'#ff8c42':v==='منخفض'?'#10e87a':'#f5b800';}
 function riskLevelColor(v){return v==='حرج'?'#ff4d6a':v==='مرتفع'?'#ff8c42':v==='منخفض'?'#10e87a':'#f5b800';}
 function statusClass(v){
@@ -5479,7 +5479,7 @@ function setCachedHomeStatus(data,refreshing){
   const stamp=dashboardDataTimestamp(data);
   if(st){st.classList.toggle('loading',!!refreshing);st.classList.toggle('error',!refreshing);st.classList.toggle('connected',!refreshing);}
   if(tx){
-    tx.textContent=(refreshing?'جارٍ تحديث البيانات في الخلفية · تعرض المنصة آخر نسخة محفوظة · ':'تعذر التحديث · تعرض المنصة آخر نسخة محفوظة · ')+'آخر تحديث فعلي '+stamp.toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'});
+    tx.textContent=(refreshing?'جارٍ تحديث البيانات في الخلفية · تعرض المنصة آخر نسخة محفوظة · ':'تعذر التحديث · تعرض المنصة آخر نسخة محفوظة · ')+'آخر تحديث فعلي '+stamp.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'short',timeStyle:'short'});
     if(!refreshing){
       const retry=document.createElement('button'); retry.className='ops-mini-btn'; retry.type='button'; retry.textContent='إعادة المحاولة';
       retry.addEventListener('click',manualRefreshNow); tx.append(' · '); tx.appendChild(retry);
@@ -5555,7 +5555,7 @@ async function loadExternal(initial=true){
     console.info(`⏱️ [LoginPerf] data_sync count: ${loginPerfCounters.dataSyncRequests}`);
     const _syncStart=performance.now();
     const _syncStartedAt=new Date();
-    console.log(`⏱️ [Sync] بدء طلب البيانات: ${_syncStartedAt.toLocaleTimeString('ar-SA')}`);
+    console.log(`⏱️ [Sync] بدء طلب البيانات: ${_syncStartedAt.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn')}`);
     let data;
     // fresh:true يتجاوز ذاكرة الخادم المؤقتة (5 دقائق) عند الضغط على "تحديث البيانات الآن".
     const homeRequest={action:'dashboard_home'};
@@ -5675,7 +5675,7 @@ async function loadExternal(initial=true){
         console.info('⏱️ [ApiTimeline]',{action:'data_sync',event:'data_painted',duration_ms:Math.round(performance.now()-_syncStart)});
       }));
       const st=document.getElementById('sheetStatus');
-      const now=new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      const now=new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       const stEl=document.getElementById('sheetStatus');
       const stTx=document.getElementById('sheetStatusText');
       if(stTx) stTx.textContent=`متصل — ${now} · آخر مزامنة · ${tasks.length} مهمة WBS · ${riskGovernanceRegister.length} سجل مخاطر`;
@@ -5694,7 +5694,7 @@ async function loadExternal(initial=true){
       measurePerf('total_login_to_dashboard','login_click','dashboard_shell_ready');
       markPerf('full_page_ready');
       const _syncTotalMs=Math.round(performance.now()-_syncStart);
-      console.log(`⏱️ [Sync] اكتملت المعالجة الكاملة خلال ${_syncTotalMs} ms (طلب+معالجة). آخر تحديث ظاهر بالداشبورد: ${new Date().toLocaleTimeString('ar-SA')}`);
+      console.log(`⏱️ [Sync] اكتملت المعالجة الكاملة خلال ${_syncTotalMs} ms (طلب+معالجة). آخر تحديث ظاهر بالداشبورد: ${new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn')}`);
       return true;
     }
     rows=[]; officialDataReady=false; initData();
@@ -5745,7 +5745,7 @@ function startClock(){
     const t=document.getElementById('topTime');
     refreshRiyadhToday();
     if(d) d.textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:RIYADH_TIME_ZONE});
-    if(t) t.textContent=now.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:RIYADH_TIME_ZONE});
+    if(t) t.textContent=now.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:RIYADH_TIME_ZONE});
     clockTimer=setTimeout(tick,1000);
   }
   tick();
@@ -5848,7 +5848,7 @@ function isTaskApprovalPending(r){ return taskFilesFor(r.code).status==='pending
 function canApproveTaskFiles(){ return currentUser?.can_approve_task_files===true; }
 function canUploadTaskFiles(){ const scope=String(currentUser?.path_scope||'').trim().toLowerCase(); return String(currentUser?.access_level||'').toLowerCase()==='full'||(!!scope&&scope!=='none'); }
 function formatFileSize(n){ n=Number(n)||0; return n>=1048576?`${(n/1048576).toFixed(1)} ميجا`:`${Math.max(1,Math.round(n/1024))} كيلو`; }
-function formatTaskFileDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleString('ar-SA',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
+function formatTaskFileDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
 function taskFilesCellHtml(r){
   const info=taskFilesFor(r.code); const n=(info.files||[]).length;
   if(!n) return '<span class="amanah-note-empty">—</span>';
@@ -6289,7 +6289,7 @@ function renderDailyHome(){
   const pr=document.getElementById('todayPriorities'), ap=document.getElementById('approvalsBottleneck');
   const ready=isOfficialKpiReady();
   // عنوان رسمي يصلح للعرض في الاجتماعات: "ملخص اليوم · الثلاثاء ١٠ نوفمبر"
-  const greet='ملخص اليوم <em>· '+escapeHtml(new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'}).format(new Date()).replace('،',''))+'</em>';
+  const greet='ملخص اليوم <em>· '+escapeHtml(new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Riyadh'}).format(new Date()).replace('،',''))+'</em>';
   const m=window.kagDailyMetrics||null;
   const ownerOf=t=>{const id=(taskOwnerIdentities(t)||[])[0]; if(id&&typeof id==='object') return id.name||id.label||id.display_name||id.key||t.owner||'—'; return id||t.owner||'—';};
   const num=v=>v===null||v===undefined?'—':v;
@@ -6473,7 +6473,7 @@ function formatLastUpdate(dt){
   if(!dt) return '--';
   const now=new Date();
   const sameDay=sameNormalizedDay(dt,now);
-  const time=dt.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'});
+  const time=dt.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn',{hour:'2-digit',minute:'2-digit'});
   return (sameDay?'اليوم':'') + (sameDay?' ':'') + time;
 }
 function setLastUpdate(source, dt){
@@ -6618,7 +6618,7 @@ function renderExecutiveAdditions(){
     decEl.textContent=decision;
   }
   const syncEl=document.getElementById('esbSyncTime');
-  if(syncEl) syncEl.textContent=new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'});
+  if(syncEl) syncEl.textContent=new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn',{hour:'2-digit',minute:'2-digit'});
 
   /* ── 2. STATUS COUNT CARDS ── */
   const scGrid=document.getElementById('statusCountGrid');
@@ -7128,8 +7128,8 @@ function toggleApprovalForm(show){
     const now=new Date();
     const ref=document.getElementById('approval-reference'); if(ref) ref.value='APP-' + now.getFullYear() + String(now.getMonth()+1).padStart(2,'0') + String(now.getDate()).padStart(2,'0') + '-' + String(now.getTime()).slice(-6);
     const requester=document.getElementById('approval-requester'); if(requester) requester.value=currentUser.display_name||currentUser.username||'';
-    const created=document.getElementById('approval-created'); if(created) created.value=now.toLocaleString('ar-SA');
-    const updated=document.getElementById('approval-updated'); if(updated) updated.value=now.toLocaleString('ar-SA');
+    const created=document.getElementById('approval-created'); if(created) created.value=now.toLocaleString('ar-SA-u-ca-gregory-nu-latn');
+    const updated=document.getElementById('approval-updated'); if(updated) updated.value=now.toLocaleString('ar-SA-u-ca-gregory-nu-latn');
     const sent=document.getElementById('approval-sent'); if(sent&&!sent.value) sent.value=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
   }
   card.style.display=show?'block':'none';
@@ -7670,7 +7670,7 @@ function buildDailyCommandBrief(){
   const co=changeOrders.filter(c=>['حرج','مرتفع'].includes(c.risk)&&!['مرفوض','مغلق'].includes(c.status)).slice(0,5);
   const risks=(window._rmRisks||[]).filter(r=>r.status!=='مغلق').slice(0,5);
   return [
-    `الملخص القيادي اليومي - ${new Date().toLocaleDateString('ar-SA')}`,
+    `الملخص القيادي اليومي - ${new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn')}`,
     '',
     `أهم المهام الحرجة والمتأخرة: ${critical.filter(i=>i.type==='مهمة'||i.type==='مهمة حرجة').slice(0,3).map(i=>i.title).join(' | ')||'لا يوجد'}`,
     `أهم التصعيدات: ${active.slice(0,3).map(e=>`${e.itemTitle} إلى ${e.to}`).join(' | ')||'لا يوجد'}`,
@@ -7852,8 +7852,8 @@ function reportVersionTag(){ return 'v'+new Date().toISOString().slice(0,10).rep
 function reportSourceMeta(scope){
   const issuedAt=new Date();
   return {
-    issuedAtText:issuedAt.toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'}),
-    lastSync:lastUpdateTime?lastUpdateTime.toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'}):NO_KPI_DATA_TEXT,
+    issuedAtText:issuedAt.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}),
+    lastSync:lastUpdateTime?lastUpdateTime.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}):NO_KPI_DATA_TEXT,
     dataVersion:'DV-'+dashboardDataVersion,
     source:'Google Sheets',
     preparedBy:(currentUser&&(currentUser.display_name||currentUser.username))||'مستخدم غير معروف',
@@ -7939,7 +7939,7 @@ function buildWeeklyReportSections(type,scope){
   const dayRows=[],daySummary=[];
   for(let offset=0;offset<5;offset++){
     const date=addDaysToDateKey(scope.start,offset);
-    const dayName=new Intl.DateTimeFormat('ar-SA',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+    const dayName=new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
     const matches=inWeekDone.filter(t=>reportTaskCompletionDate(t)===date);
     daySummary.push({اليوم:dayName,التاريخ:date,'عدد المهام المكتملة':matches.length});
     matches.forEach(t=>dayRows.push({اليوم:dayName,التاريخ:date,الكود:t.code||'',المهمة:t.name||'',المسؤول:t.owner||t.executionOwner||'',المسار:t.mainPath||''}));
@@ -7947,7 +7947,7 @@ function buildWeeklyReportSections(type,scope){
   daySummary.push({اليوم:'إجمالي الأسبوع',التاريخ:scope.start+' — '+scope.end,'عدد المهام المكتملة':inWeekDone.length});
   const closedApprovals=allApprovals.filter(a=>reportApprovalIsClosed(a)&&reportDateInRange(reportApprovalDate(a),scope.start,scope.end)).map(a=>({الاعتماد:a.title||a.name||a.subject||a.reference||a.id||'',الجهة:a.owner||a.requester||a.approver||'',الحالة:a.status||'', 'تاريخ الإغلاق':reportApprovalDate(a)}));
   const openApprovals=allApprovals.filter(a=>!reportApprovalIsClosed(a)).map(a=>({الاعتماد:a.title||a.name||a.subject||a.reference||a.id||'',الجهة:a.owner||a.requester||a.approver||'',الحالة:a.status||'', 'تاريخ الاستحقاق':reportDateKey(a.due_date||a.dueDate||a.end||a.deadline)}));
-  const nextTasks=(tasks||[]).filter(t=>classifyStatus(t)!=='مكتملة'&&reportDateInRange(t.end||t.due_date||t.deadline,scope.nextStart,scope.nextEnd)).map(t=>({ 'تاريخ الاستحقاق':reportDateKey(t.end||t.due_date||t.deadline),اليوم:new Intl.DateTimeFormat('ar-SA',{weekday:'long',timeZone:'UTC'}).format(new Date(reportDateKey(t.end||t.due_date||t.deadline)+'T12:00:00Z')),الكود:t.code||'',المهمة:t.name||'',المسؤول:t.owner||t.executionOwner||'',الحالة:taskStatusDisplayLabel(classifyStatus(t))}));
+  const nextTasks=(tasks||[]).filter(t=>classifyStatus(t)!=='مكتملة'&&reportDateInRange(t.end||t.due_date||t.deadline,scope.nextStart,scope.nextEnd)).map(t=>({ 'تاريخ الاستحقاق':reportDateKey(t.end||t.due_date||t.deadline),اليوم:new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(reportDateKey(t.end||t.due_date||t.deadline)+'T12:00:00Z')),الكود:t.code||'',المهمة:t.name||'',المسؤول:t.owner||t.executionOwner||'',الحالة:taskStatusDisplayLabel(classifyStatus(t))}));
   const pending=(tasks||[]).filter(t=>!['مكتملة','ملغاة'].includes(classifyStatus(t)));
   const pendingApproval=pending.filter(t=>t.approvalEntity||t.approvalRequired||t.approval||t.approval_id||t.approvalId);
   const pendingNext=pending.filter(t=>reportDateInRange(t.end||t.due_date||t.deadline,scope.nextStart,scope.nextEnd)&&!pendingApproval.includes(t));
@@ -8022,7 +8022,7 @@ function buildReportData(type='daily'){
   ];
   const r={
     type,title,brand:REPORT_BRAND,generatedAt,
-    generatedAtText:generatedAt.toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'}),
+    generatedAtText:generatedAt.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}),
     generatedBy:meta.preparedBy,version:reportVersionTag(),meta,
     detailRows:batch4?batch4.rows:phaseRows,kpis,readiness,
     criticalItems:[
@@ -8179,9 +8179,9 @@ function buildPhaseReport(phase){
   return {
     phase,phaseIndex,items,counts,total,completion,state,
     reportId:`RPT-PH${pad(phaseIndex)}-${pad(now.getMonth()+1)}${pad(now.getDate())}`,
-    issuedAt:now.toLocaleString('ar-SA',{dateStyle:'medium',timeStyle:'short'}),
-    lastSync:typeof lastUpdateTime!=='undefined'&&lastUpdateTime?lastUpdateTime.toLocaleTimeString('ar-SA',{timeStyle:'short'}):'—',
-    asOf:now.toLocaleDateString('ar-SA',{day:'numeric',month:'long',year:'numeric'})
+    issuedAt:`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} · ${phaseReportTime(now)}`,
+    lastSync:typeof lastUpdateTime!=='undefined'&&lastUpdateTime?phaseReportTime(lastUpdateTime):'—',
+    asOf:now.toLocaleDateString(PHASE_REPORT_LOCALE,{day:'numeric',month:'long',year:'numeric'})
   };
 }
 function phaseReportPct(n,total){ return total?Math.round(n/total*100):0; }
@@ -8200,7 +8200,11 @@ function renderPhaseReportPanel(){
   }
   const st=document.getElementById('report-submitStatus'); if(st) st.textContent='للتصدير بالتصميم الكامل اختاري «تصدير PDF».';
 }
-function phaseReportDates(t){ return isTaskOnHold(t)?['يُحدد بعد موعد التدشين','']:[formatTaskTableDate(t.start),formatTaskTableDate(t.end)]; }
+// كل أرقام التقرير بالأرقام الإنجليزية وبالتقويم الميلادي.
+const PHASE_REPORT_LOCALE='ar-u-nu-latn-ca-gregory';
+function phaseReportDate(v){ const d=normalizedDate(v); if(!d) return '—'; const p=n=>String(n).padStart(2,'0'); return `${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)}/${d.getUTCFullYear()}`; }
+function phaseReportTime(d){ return d.toLocaleTimeString(PHASE_REPORT_LOCALE,{hour:'numeric',minute:'2-digit'}); }
+function phaseReportDates(t){ return isTaskOnHold(t)?['يُحدد بعد موعد التدشين','']:[phaseReportDate(t.start),phaseReportDate(t.end)]; }
 function phaseReportText(pr){
   const c=pr.counts;
   const lines=[`تقرير مرحلة ${pr.phase} — مشروع حدائق الملك عبدالله`,`رقم التقرير: ${pr.reportId} · تاريخ الإصدار: ${pr.issuedAt}`,`حالة المرحلة: ${pr.state.label}`,'',
@@ -8216,8 +8220,9 @@ function phaseReportCsv(pr){
 }
 function phaseReportHtml(pr){
   const c=pr.counts, e=escapeHtml;
-  const order=['done','progress','late','notStarted','hold'].filter(k=>k!=='hold'||c.hold);
-  const kp=(label,val,sub,color,valColor)=>`<div class="phr-kp" style="--c:${color}"><span>${e(label)}</span><b${valColor?` style="color:${valColor}"`:''}>${e(val)}</b><small>${e(sub)}</small></div>`;
+  // الحالات التي عددها صفر لا تظهر في التوزيع (البطاقات أعلاه تبقى كما هي).
+  const order=['done','progress','late','notStarted','hold'].filter(k=>c[k]>0);
+  const kp=(label,val,color,valColor)=>`<div class="phr-kp" style="--c:${color}"><span>${e(label)}</span><b${valColor?` style="color:${valColor}"`:''}>${e(val)}</b></div>`;
   const rowsHtml=pr.items.map(({task:t,key})=>{ const d=phaseReportDates(t); const st=PHASE_REPORT_STATUS[key];
     return `<tr><td class="phr-cd">${e(stripHoldMark(t.code))}</td><td>${e(stripHoldMark(t.name))}</td>${d[1]?`<td>${e(d[0])}</td><td>${e(d[1])}</td>`:`<td colspan="2" class="phr-muted">${e(d[0])}</td>`}<td><span class="phr-pl ${st.cls}">${e(st.label)}</span></td></tr>`; }).join('')
     ||'<tr><td colspan="5" class="phr-muted" style="text-align:center;padding:18px">لا توجد مهام في هذه المرحلة.</td></tr>';
@@ -8227,15 +8232,15 @@ function phaseReportHtml(pr){
 <div class="phr-in">
 <div class="phr-ttl"><div><div class="phr-eb">تقرير مرحلة · مشروع حدائق الملك عبدالله</div><h1>مرحلة ${e(pr.phase)}</h1><p>جميع مهام المرحلة وحالتها التشغيلية حتى ${e(pr.asOf)}</p></div><span class="phr-state ${pr.state.cls}"><i></i>${e(pr.state.label)}</span></div>
 <div class="phr-kpis">
-${kp('مهام المرحلة',pr.total,'مهمة في WBS','#5B55C7')}
-${kp('نسبة الإنجاز',pr.completion+'%',c.done+' مكتملة','#11795A','#11795A')}
-${kp('قيد التنفيذ',c.progress,phaseReportPct(c.progress,pr.total)+'% من المرحلة','#1D61D1')}
-${kp('متأخرة',c.late,'تجاوزت تاريخ النهاية','#BE2A40',c.late?'#BE2A40':'')}
-${kp('لم تبدأ',c.notStarted,phaseReportPct(c.notStarted,pr.total)+'% من المرحلة','#B9B6CC')}
+${kp('مهام المرحلة',pr.total,'#5B55C7')}
+${kp('نسبة الإنجاز',pr.completion+'%','#11795A','#11795A')}
+${kp('قيد التنفيذ',c.progress,'#1D61D1')}
+${kp('متأخرة',c.late,'#BE2A40',c.late?'#BE2A40':'')}
+${kp('لم تبدأ',c.notStarted,'#B9B6CC')}
 </div>
 <div class="phr-card"><div class="phr-ch"><b>توزيع حالة المهام</b><span>${pr.total} مهمة</span></div>
 <div class="phr-stack">${order.map(k=>c[k]?`<span style="width:${c[k]/pr.total*100}%;background:${PHASE_REPORT_STATUS[k].color}"></span>`:'').join('')}</div>
-<div class="phr-lgd" style="grid-template-columns:repeat(${order.length},1fr)">${order.map(k=>`<div><i style="background:${PHASE_REPORT_STATUS[k].color}"></i>${e(PHASE_REPORT_STATUS[k].label)}<b>${c[k]} · ${phaseReportPct(c[k],pr.total)}%</b></div>`).join('')}</div></div>
+<div class="phr-lgd" style="grid-template-columns:repeat(${Math.max(order.length,1)},1fr)">${order.map(k=>`<div><i style="background:${PHASE_REPORT_STATUS[k].color}"></i>${e(PHASE_REPORT_STATUS[k].label)}<b>${c[k]} · ${phaseReportPct(c[k],pr.total)}%</b></div>`).join('')}</div></div>
 <div class="phr-card"><div class="phr-ch"><b>سجل مهام المرحلة</b><span>مرتبة حسب الكود · ${pr.total} مهمة</span></div>
 <table class="phr-tbl"><thead><tr><th>الكود</th><th>المهمة</th><th>البداية</th><th>النهاية</th><th>الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
 </div></div>`;
@@ -8265,7 +8270,6 @@ const PHASE_REPORT_PRINT_CSS=`
   .phr-kp::before{content:"";position:absolute;top:0;right:10px;left:10px;height:2px;background:var(--c)}
   .phr-kp span{display:block;color:#65627E;font-size:7.5pt}
   .phr-kp b{display:block;font-size:16pt;line-height:1.3;color:#16123A}
-  .phr-kp small{color:#65627E;font-size:7pt}
   .phr-card{background:#fff;border:1px solid #E5E3EE;border-radius:9px;padding:10px 11px;margin-bottom:9px}
   .phr-ch{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
   .phr-ch b{font-size:9.5pt;color:#16123A}
@@ -8275,7 +8279,7 @@ const PHASE_REPORT_PRINT_CSS=`
   .phr-lgd div{font-size:8pt;color:#47445F}
   .phr-lgd i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
   .phr-lgd b{display:block;color:#16123A;font-size:9.5pt;margin-top:1px}
-  .phr-tbl{width:100%;border-collapse:collapse;font-size:8.5pt}
+  .phr-tbl{width:100%;border-collapse:collapse;font-size:8.5pt;font-variant-numeric:tabular-nums}
   .phr-tbl thead{display:table-header-group}
   .phr-tbl th{background:#F0EFF7;color:#47445F;text-align:right;padding:6px 7px;font-size:7.5pt}
   .phr-tbl td{padding:6px 7px;border-bottom:1px solid #F0EFF7}
@@ -8521,7 +8525,7 @@ function openInquiryScope(scope){inquiryScope=scope;inquiryListPage=1;document.q
 function scheduleInquiryFilter(){if(inquiryFilterFrame)cancelAnimationFrame(inquiryFilterFrame);inquiryFilterFrame=requestAnimationFrame(()=>{inquiryFilterFrame=0;applyInquiryFilter();});}
 function applyInquiryFilter(){inquiryListPage=1;renderInquiryList();}
 function changeInquiryListPage(delta){inquiryListPage+=delta;renderInquiryList();document.getElementById('inquiryList')?.scrollIntoView({block:'start'});}
-function renderInquiryList(){const el=document.getElementById('inquiryList');if(!el)return;const q=(document.getElementById('inquirySearch')?.value||'').trim().toLowerCase(),st=document.getElementById('inquiryStatusFilter')?.value||'',pr=document.getElementById('inquiryPriorityFilter')?.value||'',items=inquiryItems.filter(x=>(!q||String(x.title||'').toLowerCase().includes(q))&&(!st||x.status===st)&&(!pr||x.priority===pr)),pages=Math.max(1,Math.ceil(items.length/INQUIRY_LIST_PAGE_SIZE));inquiryListPage=Math.min(Math.max(1,inquiryListPage),pages);if(!items.length){if(inquiryLoading){el.innerHTML='<div class="inquiry-state" role="status">جارٍ تحميل الاستفسارات…</div>';return;}if(inquiryListFailure){el.innerHTML=`<div class="inquiry-state" role="alert">${escapeHtml(inquiryListFailure)} <button onclick="loadInquiries(true)">إعادة المحاولة</button></div>`;return;}el.innerHTML='<div class="inquiry-state">لا توجد استفسارات مطابقة.</div>';return;}const visible=items.slice((inquiryListPage-1)*INQUIRY_LIST_PAGE_SIZE,inquiryListPage*INQUIRY_LIST_PAGE_SIZE),pager=pages>1?`<div class="inquiry-actions"><button type="button" onclick="changeInquiryListPage(-1)" ${inquiryListPage===1?'disabled':''}>السابق</button><span>${inquiryListPage} / ${pages} · ${items.length} استفسار</span><button type="button" onclick="changeInquiryListPage(1)" ${inquiryListPage===pages?'disabled':''}>التالي</button></div>`:'';el.innerHTML=`<table class="inquiry-table"><thead><tr><th>العنوان</th><th>المرسل</th><th>المسؤول عن الرد</th><th>المهمة</th><th>الأولوية</th><th>الحالة</th><th>آخر نشاط</th></tr></thead><tbody>${visible.map(x=>`<tr onclick="openInquiryDetail('${escapeHtml(x.inquiry_id)}')"><td>${x.unread?'<i class="inquiry-unread"></i>':''}${escapeHtml(x.title)}</td><td>${escapeHtml(x.sender_name)}</td><td>${escapeHtml(x.recipient_name)}</td><td>${escapeHtml(x.task_title||'—')}</td><td><span class="pill ${x.priority==='عاجل'?'red':'gray'}">${escapeHtml(x.priority)}</span></td><td>${escapeHtml(x.status)}</td><td>${new Date(x.updated_at).toLocaleString('ar-SA')}</td></tr>`).join('')}</tbody></table>${pager}`;}
+function renderInquiryList(){const el=document.getElementById('inquiryList');if(!el)return;const q=(document.getElementById('inquirySearch')?.value||'').trim().toLowerCase(),st=document.getElementById('inquiryStatusFilter')?.value||'',pr=document.getElementById('inquiryPriorityFilter')?.value||'',items=inquiryItems.filter(x=>(!q||String(x.title||'').toLowerCase().includes(q))&&(!st||x.status===st)&&(!pr||x.priority===pr)),pages=Math.max(1,Math.ceil(items.length/INQUIRY_LIST_PAGE_SIZE));inquiryListPage=Math.min(Math.max(1,inquiryListPage),pages);if(!items.length){if(inquiryLoading){el.innerHTML='<div class="inquiry-state" role="status">جارٍ تحميل الاستفسارات…</div>';return;}if(inquiryListFailure){el.innerHTML=`<div class="inquiry-state" role="alert">${escapeHtml(inquiryListFailure)} <button onclick="loadInquiries(true)">إعادة المحاولة</button></div>`;return;}el.innerHTML='<div class="inquiry-state">لا توجد استفسارات مطابقة.</div>';return;}const visible=items.slice((inquiryListPage-1)*INQUIRY_LIST_PAGE_SIZE,inquiryListPage*INQUIRY_LIST_PAGE_SIZE),pager=pages>1?`<div class="inquiry-actions"><button type="button" onclick="changeInquiryListPage(-1)" ${inquiryListPage===1?'disabled':''}>السابق</button><span>${inquiryListPage} / ${pages} · ${items.length} استفسار</span><button type="button" onclick="changeInquiryListPage(1)" ${inquiryListPage===pages?'disabled':''}>التالي</button></div>`:'';el.innerHTML=`<table class="inquiry-table"><thead><tr><th>العنوان</th><th>المرسل</th><th>المسؤول عن الرد</th><th>المهمة</th><th>الأولوية</th><th>الحالة</th><th>آخر نشاط</th></tr></thead><tbody>${visible.map(x=>`<tr onclick="openInquiryDetail('${escapeHtml(x.inquiry_id)}')"><td>${x.unread?'<i class="inquiry-unread"></i>':''}${escapeHtml(x.title)}</td><td>${escapeHtml(x.sender_name)}</td><td>${escapeHtml(x.recipient_name)}</td><td>${escapeHtml(x.task_title||'—')}</td><td><span class="pill ${x.priority==='عاجل'?'red':'gray'}">${escapeHtml(x.priority)}</span></td><td>${escapeHtml(x.status)}</td><td>${new Date(x.updated_at).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}</td></tr>`).join('')}</tbody></table>${pager}`;}
 function recipientOptions(selected,taskId){if(!inquiryBootstrap||!Array.isArray(inquiryBootstrap.users)||!Array.isArray(inquiryBootstrap.tasks))throw inquiryApiError('بيانات المستخدمين غير متاحة','server',0,'inquiry_bootstrap');const task=taskId&&inquiryBootstrap.tasks.find(t=>t.id===taskId);return inquiryBootstrap.users.filter(u=>!task||(task.eligible_recipients||[]).includes(u.username)).map(u=>`<option value="${escapeHtml(u.username)}" ${u.username===selected?'selected':''}>${escapeHtml(u.display_name)} — ${escapeHtml(u.role)}</option>`).join('');}
 function inquiryRedirectOptions(selected){if(!Array.isArray(inquiryDetailUsers))throw inquiryApiError('بيانات مستخدمي المحادثة غير متاحة','server',0,'inquiry_detail');return inquiryDetailUsers.map(u=>`<option value="${escapeHtml(u.username)}" ${u.username===selected?'selected':''}>${escapeHtml(u.display_name)} — ${escapeHtml(u.role)}</option>`).join('');}
 function inquiryComposerValid(seq,identity){return inquiryComposerState?.seq===seq&&inquiryIdentityMatches(identity)&&document.getElementById('modal')?.classList.contains('active')&&document.getElementById('iqComposer');}
@@ -8584,7 +8588,7 @@ async function markInquiryRead(id,cursor,seq,identity){if(!cursor)return;const n
 function setInquiryNotice(message,type='info',retry='',target='iqDetailNotice'){const el=document.getElementById(target);if(!el)return;el.className=`inquiry-notice ${type}`;el.innerHTML=`${escapeHtml(message)}${retry?` <button onclick="${retry}">إعادة المحاولة</button>`:''}`;}
 function inquiryDraft(id){if(!inquiryReplyDrafts.has(id))inquiryReplyDrafts.set(id,{body:'',requestId:inquiryRequestId(),pending:false,uncertain:false});return inquiryReplyDrafts.get(id);}
 function saveInquiryDraft(){if(!inquiryCurrent)return;const d=inquiryDraft(inquiryCurrent.inquiry_id),el=document.getElementById('iqReply');if(el)d.body=el.value;}
-function renderInquiryDetail(){const q=inquiryCurrent;if(!q)return;const old=document.getElementById('iqReply'),hadFocus=document.activeElement===old,draft=inquiryDraft(q.inquiry_id);if(old)draft.body=old.value;const canRecipient=q.recipient_username===currentUser.username||q.can_admin,canSender=q.sender_username===currentUser.username||q.can_admin;const messages=[{author_name:q.sender_name,created_at:q.created_at,body:q.details,original:true}].concat(q.replies||[]),older=q.has_older_replies||q.has_older_events?`<button type="button" onclick="loadOlderInquiryMessages()">تحميل 100 رسالة وإجراء أقدم</button>`:'';document.getElementById('drawerContent').innerHTML=`<div id="iqDetailNotice" aria-live="polite"></div><div id="iqReadNotice" aria-live="polite"></div><div class="inquiry-detail-head"><h2>${escapeHtml(q.title)}</h2><button type="button" onclick="openInquiryDetail('${escapeHtml(q.inquiry_id)}',true)">تحديث</button></div><div class="detail-grid"><div><small>المرسل</small><b>${escapeHtml(q.sender_name)}</b></div><div><small>المستلم</small><b>${escapeHtml(q.recipient_name)}</b></div><div><small>الأولوية</small><b>${escapeHtml(q.priority)}</b></div><div><small>الحالة</small><b>${escapeHtml(q.status)}</b></div>${q.task_id?`<div><small>المهمة</small><b><button onclick="closeDrawer();openDetail('${escapeHtml(q.task_id)}')">${escapeHtml(q.task_id+' — '+q.task_title)}</button></b></div>`:''}</div><h3>المحادثة</h3>${older}<div class="inquiry-thread">${messages.map(m=>`<article class="inquiry-message ${m.author_username===currentUser.username||m.original&&q.sender_username===currentUser.username?'mine':''}"><small>${m.original?'السؤال الأصلي · ':''}${escapeHtml(m.author_name)} · ${new Date(m.created_at).toLocaleString('ar-SA')}</small>${escapeHtml(m.body)}</article>`).join('')}</div><details><summary>سجل الإجراءات (${q.event_count??(q.events||[]).length})</summary>${(q.events||[]).map(x=>`<div class="inquiry-event">${escapeHtml(x.event_type)} — ${escapeHtml(x.actor_name)} · ${new Date(x.created_at).toLocaleString('ar-SA')}</div>`).join('')}</details>${q.can_reply?`<form class="inquiry-reply" onsubmit="submitInquiryReply(event)"><label for="iqReply">الرد</label><textarea id="iqReply" maxlength="5000" rows="4" required placeholder="اكتب ردك…" oninput="saveInquiryDraft()">${escapeHtml(draft.body)}</textarea><div id="iqReplyError" class="inquiry-notice" aria-live="polite"></div><div class="inquiry-actions"><button class="ops-primary-btn" type="submit" ${draft.pending?'disabled':''}>${draft.pending?'جارٍ الإرسال…':'إرسال الرد'}</button>${canRecipient?`<button class="ops-primary-btn" type="button" onclick="submitInquiryReply(event,true)" ${draft.pending?'disabled':''}>إرسال الرد ووضع الحالة تمت الإجابة</button>`:''}</div></form>`:''}<div class="inquiry-actions">${q.status==='جديد'&&canRecipient?'<button onclick="changeInquiryStatus(\'قيد المعالجة\')">بدء المعالجة</button>':''}${q.status!=='مغلق'&&canSender?'<button onclick="changeInquiryStatus(\'مغلق\')">إغلاق</button>':''}${q.status==='مغلق'&&canSender?'<button onclick="changeInquiryStatus(\'قيد المعالجة\')">إعادة فتح</button>':''}${q.can_admin&&q.status!=='مغلق'?`<select id="iqRedirect"><option value="">إعادة توجيه إلى…</option>${inquiryRedirectOptions('')}</select><button onclick="redirectInquiry()">إعادة توجيه</button>`:''}</div>`;document.getElementById('drawer').classList.add('active');if(hadFocus)requestAnimationFrame(()=>document.getElementById('iqReply')?.focus());}
+function renderInquiryDetail(){const q=inquiryCurrent;if(!q)return;const old=document.getElementById('iqReply'),hadFocus=document.activeElement===old,draft=inquiryDraft(q.inquiry_id);if(old)draft.body=old.value;const canRecipient=q.recipient_username===currentUser.username||q.can_admin,canSender=q.sender_username===currentUser.username||q.can_admin;const messages=[{author_name:q.sender_name,created_at:q.created_at,body:q.details,original:true}].concat(q.replies||[]),older=q.has_older_replies||q.has_older_events?`<button type="button" onclick="loadOlderInquiryMessages()">تحميل 100 رسالة وإجراء أقدم</button>`:'';document.getElementById('drawerContent').innerHTML=`<div id="iqDetailNotice" aria-live="polite"></div><div id="iqReadNotice" aria-live="polite"></div><div class="inquiry-detail-head"><h2>${escapeHtml(q.title)}</h2><button type="button" onclick="openInquiryDetail('${escapeHtml(q.inquiry_id)}',true)">تحديث</button></div><div class="detail-grid"><div><small>المرسل</small><b>${escapeHtml(q.sender_name)}</b></div><div><small>المستلم</small><b>${escapeHtml(q.recipient_name)}</b></div><div><small>الأولوية</small><b>${escapeHtml(q.priority)}</b></div><div><small>الحالة</small><b>${escapeHtml(q.status)}</b></div>${q.task_id?`<div><small>المهمة</small><b><button onclick="closeDrawer();openDetail('${escapeHtml(q.task_id)}')">${escapeHtml(q.task_id+' — '+q.task_title)}</button></b></div>`:''}</div><h3>المحادثة</h3>${older}<div class="inquiry-thread">${messages.map(m=>`<article class="inquiry-message ${m.author_username===currentUser.username||m.original&&q.sender_username===currentUser.username?'mine':''}"><small>${m.original?'السؤال الأصلي · ':''}${escapeHtml(m.author_name)} · ${new Date(m.created_at).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}</small>${escapeHtml(m.body)}</article>`).join('')}</div><details><summary>سجل الإجراءات (${q.event_count??(q.events||[]).length})</summary>${(q.events||[]).map(x=>`<div class="inquiry-event">${escapeHtml(x.event_type)} — ${escapeHtml(x.actor_name)} · ${new Date(x.created_at).toLocaleString('ar-SA-u-ca-gregory-nu-latn')}</div>`).join('')}</details>${q.can_reply?`<form class="inquiry-reply" onsubmit="submitInquiryReply(event)"><label for="iqReply">الرد</label><textarea id="iqReply" maxlength="5000" rows="4" required placeholder="اكتب ردك…" oninput="saveInquiryDraft()">${escapeHtml(draft.body)}</textarea><div id="iqReplyError" class="inquiry-notice" aria-live="polite"></div><div class="inquiry-actions"><button class="ops-primary-btn" type="submit" ${draft.pending?'disabled':''}>${draft.pending?'جارٍ الإرسال…':'إرسال الرد'}</button>${canRecipient?`<button class="ops-primary-btn" type="button" onclick="submitInquiryReply(event,true)" ${draft.pending?'disabled':''}>إرسال الرد ووضع الحالة تمت الإجابة</button>`:''}</div></form>`:''}<div class="inquiry-actions">${q.status==='جديد'&&canRecipient?'<button onclick="changeInquiryStatus(\'قيد المعالجة\')">بدء المعالجة</button>':''}${q.status!=='مغلق'&&canSender?'<button onclick="changeInquiryStatus(\'مغلق\')">إغلاق</button>':''}${q.status==='مغلق'&&canSender?'<button onclick="changeInquiryStatus(\'قيد المعالجة\')">إعادة فتح</button>':''}${q.can_admin&&q.status!=='مغلق'?`<select id="iqRedirect"><option value="">إعادة توجيه إلى…</option>${inquiryRedirectOptions('')}</select><button onclick="redirectInquiry()">إعادة توجيه</button>`:''}</div>`;document.getElementById('drawer').classList.add('active');if(hadFocus)requestAnimationFrame(()=>document.getElementById('iqReply')?.focus());}
 async function submitInquiryReply(e,answer=false){e.preventDefault?.();const q=inquiryCurrent;if(!q)return;const d=inquiryDraft(q.inquiry_id),el=document.getElementById('iqReply');d.body=el?.value||d.body;if(d.pending||!d.body.trim())return;d.pending=true;inquiryWriteInFlight++;const identity=inquiryIdentity(),id=q.inquiry_id;renderInquiryDetail();setInquiryNotice('جارٍ الإرسال…','info','','iqReplyError');try{const res=await inquiryApi({action:answer?'inquiry_answer':'inquiry_reply',inquiry_id:id,body:d.body,request_id:d.requestId});if(!inquiryIdentityMatches(identity)||inquirySelectedId!==id)return;inquiryReplyDrafts.delete(id);inquiryCurrent=res.inquiry;renderInquiryDetail();loadInquiries(true);}catch(x){d.pending=false;d.uncertain=x?.inquiryKind==='timeout'||x?.inquiryKind==='network';if(inquiryIdentityMatches(identity)&&inquirySelectedId===id){renderInquiryDetail();if(d.uncertain)setInquiryNotice('تعذر تأكيد نتيجة الإرسال. قد يكون الرد حُفظ؛ تحقّق من وصوله قبل إعادة الإرسال.','error',`verifyInquiryReply('${escapeHtml(id)}',${answer})`,'iqReplyError');else setInquiryNotice(inquiryError(x),'error',`submitInquiryReply(event,${answer})`,'iqReplyError');}}finally{inquiryWriteInFlight=Math.max(0,inquiryWriteInFlight-1);}}
 async function verifyInquiryReply(id,answer=false){const d=inquiryReplyDrafts.get(id),identity=inquiryIdentity();if(!d||!inquiryIdentityMatches(identity))return;setInquiryNotice('جارٍ التحقق من وصول الرد…','info','','iqReplyError');try{const res=await inquiryReadWithRetry({action:'inquiry_detail',inquiry_id:id},2);if(!inquiryIdentityMatches(identity)||inquirySelectedId!==id)return;const saved=(res.inquiry.replies||[]).some(r=>r.author_username===identity.user&&r.request_id===d.requestId);inquiryCurrent=res.inquiry;if(saved){inquiryReplyDrafts.delete(id);renderInquiryDetail();setInquiryNotice('تم التحقق: وصل الرد وحُفظ بنجاح.','info');loadInquiries(true);return;}d.uncertain=false;renderInquiryDetail();setInquiryNotice('لم يظهر الرد في المحادثة. يمكنك إعادة إرساله الآن بنفس معرّف الطلب دون إنشاء نسخة مكررة.','error',`submitInquiryReply(event,${answer})`,'iqReplyError');}catch(x){if(inquiryIdentityMatches(identity)&&inquirySelectedId===id)setInquiryNotice('تعذر التحقق من وصول الرد حاليًا. بقي النص ومعرّف الطلب محفوظين.','error',`verifyInquiryReply('${escapeHtml(id)}',${answer})`,'iqReplyError');}}
 async function changeInquiryStatus(status){const id=inquiryCurrent?.inquiry_id,identity=inquiryIdentity();if(!id)return;setInquiryNotice('جارٍ تحديث الحالة…');try{const d=await inquiryApi({action:'inquiry_status',inquiry_id:id,status,request_id:inquiryRequestId()});if(!inquiryIdentityMatches(identity)||inquirySelectedId!==id)return;inquiryCurrent=d.inquiry;renderInquiryDetail();loadInquiries(true);}catch(e){if(inquiryIdentityMatches(identity)&&inquirySelectedId===id)setInquiryNotice(inquiryError(e),'error');}}
