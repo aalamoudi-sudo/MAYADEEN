@@ -1380,7 +1380,7 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
   background-clip:padding-box;
   box-shadow:0 2px 0 rgba(5,8,18,.9);
 }
-#tasks .task-table tbody tr{height:54px;cursor:pointer}
+#tasks .task-table tbody tr{height:54px;cursor:default}
 #tasks .task-table th,#tasks .task-table td{
   box-sizing:border-box;
   vertical-align:middle;
@@ -6182,7 +6182,8 @@ function applyFilters(){
     const sc=s==='مكتملة'?'green':onHold?'hold':isTaskStatusOverdue(r)?'red':taskStatusFamily(r)==='قيد التنفيذ'?'blue':taskStatusFamily(r)==='لم تبدأ'?'gray':'';
     const showEscalate=canEscalateOverdueTask()&&isOverdueTasksView()&&isTaskStatusOverdue(r);
     const holdDash='<span class="hold-dash" tabindex="0" aria-label="يُحدد بعد اعتماد موعد التدشين">—</span>';
-    return `<tr onclick="openDetail(${escapeHtml(JSON.stringify(r.code))})"${onHold?' class="task-hold"':''}>
+    // الضغط على صف المهمة لا يفتح نافذة التفاصيل؛ الملفات والاعتماد والملاحظة لها أزرارها داخل الصف.
+    return `<tr${onHold?' class="task-hold"':''}>
       <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-files">${taskFilesCellHtml(r)}</td><td class="task-col-amanah-approval">${taskApprovalBadgeHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
     </tr>`;
   };
