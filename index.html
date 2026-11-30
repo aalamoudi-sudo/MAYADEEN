@@ -1423,6 +1423,19 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table .task-col-amanah-follow-up{width:190px}
 #tasks .task-table .task-col-amanah-note{width:240px}
 #tasks .task-table .task-col-files{width:92px}
+#tasks .task-table .tf-cell{display:flex;align-items:center;gap:6px}
+#tasks .task-table .tf-att svg,#tasks .task-table .tf-cell-upload svg{flex:0 0 auto}
+.tf-lock{display:inline-flex;color:#86efac;margin-inline-start:2px}
+.tf-sep{width:1px;height:18px;background:rgba(255,255,255,.12)}
+.tf-file-input{position:absolute;inset:0;width:1px;height:1px;opacity:0;overflow:hidden}
+.tf-cell-upload{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 7px;border-radius:8px;color:#b9a8ff;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;transition:background .15s ease}
+.tf-cell-upload:hover,.tf-cell-upload:focus-within{background:rgba(124,92,255,.15);color:#e4dcff}
+.tf-cell-upload:focus-within{box-shadow:0 0 0 2px rgba(167,139,250,.8)}
+.tf-cell-upload-label{display:none}
+.tf-cell-upload.is-empty:hover .tf-cell-upload-label,.tf-cell-upload.is-empty:focus-within .tf-cell-upload-label{display:inline}
+.tf-cell-upload.is-busy{opacity:.55;pointer-events:none}
+@media (hover:none){.tf-cell-upload.is-empty .tf-cell-upload-label{display:inline}}
+#tasks .task-table .task-col-files{width:120px}
 #tasks .task-table .task-col-amanah-approval{width:140px}
 #tasks .task-table thead th.task-col-amanah-approval{white-space:normal;line-height:1.5}
 .tf-att{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:0;background:transparent;color:#c4b5fd;font:inherit;font-weight:800;cursor:pointer}
@@ -1435,6 +1448,8 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 .tf-section{margin-top:12px;padding:14px;border:1px solid rgba(124,92,255,.18);border-radius:12px;background:rgba(124,92,255,.05)}
 .tf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .tf-head b{font-size:14px}
+.tf-section.is-compact{margin-top:10px}
+.task-files-modal{max-width:640px}
 .tf-file{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid rgba(255,255,255,.09);border-radius:10px;margin-bottom:8px}
 .tf-file .tf-name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
 .tf-file small{display:block;color:var(--muted);font-weight:600;font-size:11.5px;margin-top:2px}
@@ -1707,11 +1722,11 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(6){width:140px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:165px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:240px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:92px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:120px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:140px}
 @media(max-width:1100px){
   #tasks .task-table-toolbar{align-items:flex-start;flex-direction:column}
-  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1487px}
+  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1515px}
 }
 </style>
 <link rel="preload" as="image" href="/assets/mayadeen-logo-20261124.png" fetchpriority="high"/>
@@ -5334,7 +5349,8 @@ function openTodayCompletedTasks(){
 }
 
 function openDetail(code){
-  document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('daily-completion-modal','escalation-preview-modal');
+  taskFilesContext='detail';
+  document.getElementById('modal')?.querySelector('.modal-box')?.classList.remove('daily-completion-modal','escalation-preview-modal','task-files-modal');
   const r=rows.find(x=>x.code===code); if(!r)return;
   const own=ownershipRecord(r,'task');
   // قراءة عمود الاعتماديات من ملف WBS (يدعم: dependency, predecessor, اعتمادية)
@@ -5623,6 +5639,7 @@ async function loadExternal(initial=true){
       if(normalizedEscalationChain.length) escalationChainRegister=normalizedEscalationChain.filter(r=>!isTestOrSyntheticRecord_(r));
       rows=normalized;
       if(data.task_files&&typeof data.task_files==='object') taskFilesByCode=data.task_files;
+      if('task_upload_codes' in data) taskUploadCodes=data.task_upload_codes==='*'?'*':new Set((data.task_upload_codes||[]).map(taskCodeKey));
       const pageTaskCount=rows.filter(isTaskRecord_).length;
       const payloadTaskCount=Number(syncMeta.payload_task_total||normalized.length);
       const sheetTaskCount=Number(syncMeta.valid_task_count||payloadTaskCount);
@@ -5839,6 +5856,7 @@ function taskMatchesTaskFilters(r,{query='',phase='',owner='',path='',status='',
 
 /* ══ ملفات المهام واعتماد الأمانة ══ */
 let taskFilesByCode={};
+let taskUploadCodes=new Set();
 const TASK_FILE_MAX_BYTES=20*1024*1024;
 const TASK_FILE_EXTENSIONS=['pdf','png','jpg','jpeg','webp','doc','docx','xls','xlsx','ppt','pptx','zip','dwg'];
 const TASK_APPROVAL_LABELS={pending:'بانتظار الاعتماد',approved:'معتمد',rejected:'غير معتمد'};
@@ -5846,24 +5864,31 @@ function taskCodeKey(code){ return String(code||'').replace(/\*/g,'').trim(); }
 function taskFilesFor(code){ return taskFilesByCode[taskCodeKey(code)]||{status:'',files:[]}; }
 function isTaskApprovalPending(r){ return taskFilesFor(r.code).status==='pending'; }
 function canApproveTaskFiles(){ return currentUser?.can_approve_task_files===true; }
-function canUploadTaskFiles(){ const scope=String(currentUser?.path_scope||'').trim().toLowerCase(); return String(currentUser?.access_level||'').toLowerCase()==='full'||(!!scope&&scope!=='none'); }
+// الصلاحية تأتي من السيرفر لكل مهمة (نفس صلاحيات المسار)، والسيرفر يتحقق منها مرة أخرى عند الرفع.
+function canUploadTaskFiles(r){ if(!r) return false; return taskUploadCodes==='*'||(taskUploadCodes instanceof Set&&taskUploadCodes.has(taskCodeKey(r.code))); }
 function formatFileSize(n){ n=Number(n)||0; return n>=1048576?`${(n/1048576).toFixed(1)} ميجا`:`${Math.max(1,Math.round(n/1024))} كيلو`; }
 function formatTaskFileDate(v){ const d=new Date(v); return isNaN(d)?'':d.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}); }
+const TF_UPLOAD_SVG='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M7 18a4.6 4.6 0 0 1-.6-9.2A6 6 0 0 1 18 8a4 4 0 0 1-.5 8H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 12v9M9 15l3-3 3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TF_CLIP_SVG='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="m15 7-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const TF_LOCK_SVG='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function taskFilesCellHtml(r){
-  const info=taskFilesFor(r.code); const n=(info.files||[]).length;
-  if(!n) return '<span class="amanah-note-empty">—</span>';
-  return `<button type="button" class="tf-att" data-task-id="${escapeHtml(r.code)}" aria-label="عرض ${n} مرفق للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}" onclick="event.stopPropagation();openTaskFiles(this.dataset.taskId)">📎 ${n}</button>`;
+  const info=taskFilesFor(r.code); const n=(info.files||[]).length; const code=escapeHtml(r.code); const label=escapeHtml(stripHoldMark(r.code)||'');
+  const locked=info.status==='approved';
+  const count=n?`<button type="button" class="tf-att" data-task-id="${code}" aria-label="عرض ${n} مرفق للمهمة ${label}" onclick="event.stopPropagation();openTaskFiles(this.dataset.taskId)">${TF_CLIP_SVG}<span>${n}</span>${locked?`<span class="tf-lock" title="معتمدة">${TF_LOCK_SVG}</span>`:''}</button>`:'';
+  const upload=!locked&&canUploadTaskFiles(r)?`<label class="tf-cell-upload${n?'':' is-empty'}" title="رفع ملف" onclick="event.stopPropagation()">${TF_UPLOAD_SVG}<span class="tf-cell-upload-label">رفع ملف</span><input type="file" class="tf-file-input" accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" aria-label="رفع ملف للمهمة ${label}" onchange="uploadTaskFile(this,true)"></label>`:'';
+  if(!count&&!upload) return '<span class="amanah-note-empty">—</span>';
+  return `<div class="tf-cell">${count}${count&&upload?'<span class="tf-sep" aria-hidden="true"></span>':''}${upload}</div>`;
 }
 function taskApprovalBadgeHtml(r){
   const st=taskFilesFor(r.code).status;
   if(!st) return '<span class="amanah-note-empty">—</span>';
   return `<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]||st}</span>`;
 }
-function taskFilesSectionHtml(r){
+function taskFilesSectionHtml(r,compact){
   const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
   const code=escapeHtml(r.code); const locked=st==='approved';
-  const fileRows=files.map(f=>`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>رفعه: ${escapeHtml(f.uploaded_by||'-')} · ${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'view',this)">عرض</button><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles()?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
-  const upload=!locked&&canUploadTaskFiles()?`<label class="tf-upload">⬆ رفع ملف<input type="file" hidden accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><div class="tf-meta" style="margin-top:6px">حتى 20 ميجا · PDF أو صور أو ملفات Office</div>`:'';
+  const fileRows=files.map(f=>`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>رفعه: ${escapeHtml(f.uploaded_by||'-')} · ${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'view',this)">عرض</button><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
+  const upload=!locked&&canUploadTaskFiles(r)?`<label class="tf-upload">⬆ رفع ملف<input type="file" hidden accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><div class="tf-meta" style="margin-top:6px">حتى 20 ميجا · PDF أو صور أو ملفات Office</div>`:'';
   let decisions='';
   if(canApproveTaskFiles()){
     // الاعتماد نهائي: بعد «معتمد» لا تظهر أي أزرار قرار.
@@ -5871,24 +5896,43 @@ function taskFilesSectionHtml(r){
   }
   if(!files.length&&!upload&&!decisions) return '';
   const decided=(st==='approved'||st==='rejected')&&info.decided_by?`<div class="tf-meta" style="margin-top:6px">${st==='approved'?'اعتمدها':'قرار'}: ${escapeHtml(info.decided_by)} · ${escapeHtml(formatTaskFileDate(info.decided_at))}</div>`:'';
-  return `<div class="tf-section" id="taskFilesSection"><div class="tf-head"><b>الملفات والاعتماد</b>${st?`<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]}</span>`:''}</div>${fileRows||'<div class="tf-meta" style="margin-bottom:8px">لا توجد ملفات مرفوعة.</div>'}${upload}${decided}${decisions}<div class="tf-msg" id="taskFilesMsg" role="status"></div></div>`;
+  return `<div class="tf-section${compact?' is-compact':''}" id="taskFilesSection"><div class="tf-head"><b>${compact?'الملفات':'الملفات والاعتماد'}</b>${st?`<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]}</span>`:''}</div>${fileRows||'<div class="tf-meta" style="margin-bottom:8px">لا توجد ملفات مرفوعة.</div>'}${upload}${decided}${decisions}<div class="tf-msg" id="taskFilesMsg" role="status"></div></div>`;
 }
 function setTaskFilesMsg(text,kind){ const m=document.getElementById('taskFilesMsg'); if(m){ m.textContent=text||''; m.className='tf-msg'+(text?' '+(kind||'info'):''); } }
 function taskFilesError(e,fallback){ const msg=String(e?.message||''); if(/outside the authenticated path scope/i.test(msg)) return 'لا تملك صلاحية الرفع على مهام هذا المسار.'; if(/[؀-ۿ]/.test(msg)) return msg.replace(/^Forbidden:\s*/,''); return sanitizeUserError(e,fallback); }
-function openTaskFiles(code){ openDetail(code); setTimeout(()=>document.getElementById('taskFilesSection')?.scrollIntoView({behavior:'smooth',block:'center'}),60); }
-function applyTaskFilesSummary(code,summary){ const key=taskCodeKey(code); if(summary&&((summary.files||[]).length||summary.status)) taskFilesByCode[key]=summary; else delete taskFilesByCode[key]; applyFilters(); openTaskFiles(code); }
+// نافذة مختصرة للملفات فقط (بدون تفاصيل المهمة الكاملة).
+let taskFilesContext='files';
+function openTaskFiles(code){
+  const r=findTaskRecordsByCode(code)[0]; if(!r) return;
+  const modal=document.getElementById('modal'),content=document.getElementById('modalContent'),box=modal?.querySelector('.modal-box'); if(!modal||!content||!box) return;
+  taskFilesContext='files';
+  box.classList.remove('daily-completion-modal'); box.classList.add('escalation-preview-modal','task-files-modal');
+  const section=taskFilesSectionHtml(r,true)||'<div class="tf-meta">لا توجد ملفات مرفوعة.</div>';
+  content.innerHTML=`<h2>الملفات والاعتماد</h2><div class="note">${escapeHtml(stripHoldMark(r.code)||'')} — ${escapeHtml(stripHoldMark(r.name)||'')}</div>${section}`;
+  modal.classList.add('active');
+}
+function applyTaskFilesSummary(code,summary){
+  const key=taskCodeKey(code); if(summary&&((summary.files||[]).length||summary.status)) taskFilesByCode[key]=summary; else delete taskFilesByCode[key];
+  applyFilters();
+  if(taskFilesContext==='detail'){ openDetail(code); setTimeout(()=>document.getElementById('taskFilesSection')?.scrollIntoView({behavior:'smooth',block:'center'}),60); }
+  else openTaskFiles(code);
+}
 async function taskFilesRequest(body){ const res=await postApi(getConfiguredApiUrl(),body); const data=await res.json(); if(!data.ok) throw new Error(data.message||data.error||'failed'); return data.data; }
 function readFileAsBase64(file){ return new Promise((resolve,reject)=>{ const fr=new FileReader(); fr.onload=()=>resolve(String(fr.result||'').replace(/^data:[^,]*,/,'')); fr.onerror=()=>reject(new Error('تعذر قراءة الملف.')); fr.readAsDataURL(file); }); }
-async function uploadTaskFile(input){
+async function uploadTaskFile(input,fromCell){
   const file=input.files&&input.files[0]; const code=input.dataset.taskId; input.value=''; if(!file) return;
+  const say=(text,kind)=>fromCell?showAppToast(text):setTaskFilesMsg(text,kind);
   const ext=(file.name.split('.').pop()||'').toLowerCase();
-  if(!TASK_FILE_EXTENSIONS.includes(ext)) return setTaskFilesMsg('نوع الملف غير مسموح.','err');
-  if(file.size>TASK_FILE_MAX_BYTES) return setTaskFilesMsg('حجم الملف أكبر من 20 ميجا.','err');
-  setTaskFilesMsg(`جارٍ رفع ${file.name}…`,'info');
+  if(!TASK_FILE_EXTENSIONS.includes(ext)) return say('نوع الملف غير مسموح.','err');
+  if(file.size>TASK_FILE_MAX_BYTES) return say('حجم الملف أكبر من 20 ميجا.','err');
+  const holder=input.closest('.tf-cell-upload'); holder?.classList.add('is-busy');
+  say(`جارٍ رفع ${file.name}…`,'info');
   try{
     const data=await taskFilesRequest({action:'task_file_upload',task_code:code,file_name:file.name,mime_type:file.type||'',data_base64:await readFileAsBase64(file)});
-    applyTaskFilesSummary(code,data.summary); showAppToast('تم رفع الملف.');
-  }catch(e){ setTaskFilesMsg(taskFilesError(e,'تعذر رفع الملف. حاول مرة أخرى.'),'err'); }
+    if(fromCell){ const key=taskCodeKey(code); if(data.summary) taskFilesByCode[key]=data.summary; applyFilters(); }
+    else applyTaskFilesSummary(code,data.summary);
+    showAppToast(`تم رفع ${file.name}.`);
+  }catch(e){ holder?.classList.remove('is-busy'); say(taskFilesError(e,'تعذر رفع الملف. حاول مرة أخرى.'),'err'); }
 }
 async function deleteTaskFile(fileId,code,btn){
   if(!window.confirm('حذف هذا الملف؟')) return;

@@ -309,7 +309,9 @@ function buildDashboardHomeData_(session, options) {
     urgent_tasks: projectVisibleRows_(bundle.urgent_tasks),
     decision_log: projectVisibleRows_(bundle.decision_log),
     risk_governance: projectVisibleRows_(bundle.risk_governance),
-    task_files: bundle.task_files || {}
+    task_files: bundle.task_files || {},
+    // أكواد المهام التي يملك هذا المستخدم صلاحية رفع الملفات عليها ('*' = الكل).
+    task_upload_codes: taskUploadCodesForSession_(session, rows)
   };
   response.sync_meta = Object.assign({}, bundle.diagnostics, {
     sync_version: Utilities.getUuid(), sync_started_at: startedAt.toISOString(),
@@ -2592,6 +2594,15 @@ function setupTaskFiles() {
   ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
   ensureUserAccessSheet_();
   Logger.log('مجلد ملفات المهام: ' + taskFilesFolder_().getUrl());
+}
+
+function taskUploadCodesForSession_(session, rows) {
+  if (hasFullAccess_(session)) return '*';
+  const codes = [];
+  (rows || []).forEach(function(row) {
+    try { if (sessionCanAccessRecord_(session, row, {})) codes.push(taskCodeKey_(getField_(row, WBS_FIELD_ALIASES.taskId))); } catch (ignored) {}
+  });
+  return codes.filter(Boolean);
 }
 
 function canApproveTaskFiles_(session) {

@@ -1436,3 +1436,8 @@
 :root[data-theme="light"] .tf-msg.err{color:#A12C2C}
 :root[data-theme="light"] .tf-msg.info{color:var(--lm-brand)}
 :root[data-theme="light"] .chip-approval b{background:#FEF6DD!important;color:#8A5A00!important}
+:root[data-theme="light"] .tf-cell-upload{color:var(--lm-brand)}
+:root[data-theme="light"] .tf-cell-upload:hover,:root[data-theme="light"] .tf-cell-upload:focus-within{background:var(--lm-brand-soft);color:var(--lm-brand-hover)}
+:root[data-theme="light"] .tf-cell-upload:focus-within{box-shadow:var(--lm-ring)}
+:root[data-theme="light"] .tf-sep{background:var(--lm-border)}
+:root[data-theme="light"] .tf-lock{color:#1E6B3A}
