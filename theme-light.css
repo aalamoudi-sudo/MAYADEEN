@@ -1441,3 +1441,11 @@
 :root[data-theme="light"] .tf-cell-upload:focus-within{box-shadow:var(--lm-ring)}
 :root[data-theme="light"] .tf-sep{background:var(--lm-border)}
 :root[data-theme="light"] .tf-lock{color:#1E6B3A}
+:root[data-theme="light"] .tf-appr-cell:hover{background:var(--lm-brand-soft)}
+:root[data-theme="light"] .tf-pop{background:#fff;border-color:var(--lm-brand-border);color:var(--lm-text);box-shadow:0 14px 34px rgba(22,18,58,.16)}
+:root[data-theme="light"] .tf-pop-t,:root[data-theme="light"] .tf-pop-info small{color:var(--lm-text3)}
+:root[data-theme="light"] .tf-pop-info{color:var(--lm-text)}
+:root[data-theme="light"] .tf-pop-info b.ok{color:#1E6B3A}
+:root[data-theme="light"] .tf-pop-opt.ok{background:#E7F6EC;border-color:#A8DDB9;color:#1E6B3A}
+:root[data-theme="light"] .tf-pop-opt.no{background:#FDECEC;border-color:#F2B8B8;color:#A12C2C}
+:root[data-theme="light"] .tf-pop-link{color:var(--lm-brand);border-top-color:var(--lm-border)}

@@ -1448,6 +1448,23 @@ input,select,textarea{min-height:var(--field-h);font-size:14px;line-height:1.6}l
 .tf-section{margin-top:12px;padding:14px;border:1px solid rgba(124,92,255,.18);border-radius:12px;background:rgba(124,92,255,.05)}
 .tf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .tf-head b{font-size:14px}
+.tf-appr-cell{display:inline-flex;align-items:center;min-height:30px;padding:3px 6px;margin:-3px -6px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.tf-appr-cell:hover{background:rgba(124,92,255,.12)}
+.tf-appr-cell:focus-visible{outline:2px solid #a78bfa;outline-offset:1px}
+.tf-pop{position:absolute;z-index:1200;width:240px;padding:10px;border-radius:12px;background:#1a2045;border:1px solid rgba(167,139,250,.32);box-shadow:0 14px 34px rgba(0,0,0,.45);color:#e3e9fb;direction:rtl;font-size:12.5px}
+.tf-pop-t{margin:0 0 8px;font-size:11px;color:#9eacd0;font-weight:700}
+.tf-pop-opt{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;margin-bottom:6px;border-radius:9px;border:1px solid;font:inherit;font-weight:800;cursor:pointer;text-align:right}
+.tf-pop-opt.ok{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.42);color:#bbf7d0}
+.tf-pop-opt.ok:hover{background:rgba(34,197,94,.2)}
+.tf-pop-opt.no{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.42);color:#fecaca}
+.tf-pop-opt.no:hover{background:rgba(239,68,68,.18)}
+.tf-pop-opt:disabled{opacity:.55;cursor:wait}
+.tf-pop-info{line-height:1.7;color:#cbd3ee}
+.tf-pop-info b{font-weight:800}
+.tf-pop-info b.ok{color:#86efac}
+.tf-pop-info small{display:block;color:#8a94b8;font-size:11px}
+.tf-pop-link{display:flex;align-items:center;gap:6px;width:100%;margin-top:6px;padding:7px 4px 2px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:#c4b5fd;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;text-align:right}
+.tf-pop .tf-msg{margin-top:4px}
 .tf-section.is-compact{margin-top:10px}
 .task-files-modal{max-width:640px}
 .tf-file{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid rgba(255,255,255,.09);border-radius:10px;margin-bottom:8px}
@@ -5881,8 +5898,31 @@ function taskFilesCellHtml(r){
 }
 function taskApprovalBadgeHtml(r){
   const st=taskFilesFor(r.code).status;
-  if(!st) return '<span class="amanah-note-empty">—</span>';
-  return `<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]||st}</span>`;
+  const inner=st?`<span class="tf-badge ${st}">${st==='approved'?'🔒 ':''}${TASK_APPROVAL_LABELS[st]||st}</span>`:'<span class="amanah-note-empty">—</span>';
+  return `<button type="button" class="tf-appr-cell" data-task-id="${escapeHtml(r.code)}" aria-haspopup="dialog" aria-label="اعتماد الأمانة للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}: ${st?TASK_APPROVAL_LABELS[st]:'لا توجد ملفات'}" onclick="event.stopPropagation();openApprovalPopover(this.dataset.taskId,this)">${inner}</button>`;
+}
+/* قائمة اعتماد صغيرة تحت الخلية بدل نافذة التفاصيل */
+function closeApprovalPopover(){ document.getElementById('tfApprovalPop')?.remove(); document.removeEventListener('mousedown',approvalPopoverOutside,true); document.removeEventListener('keydown',approvalPopoverKey,true); window.removeEventListener('resize',closeApprovalPopover); document.removeEventListener('scroll',closeApprovalPopover,true); }
+function approvalPopoverOutside(e){ const pop=document.getElementById('tfApprovalPop'); if(pop&&!pop.contains(e.target)&&!e.target.closest?.('.tf-appr-cell')) closeApprovalPopover(); }
+function approvalPopoverKey(e){ if(e.key==='Escape'){ const a=document.getElementById('tfApprovalPop')?.dataset.anchor; closeApprovalPopover(); document.querySelector(`.tf-appr-cell[data-task-id="${CSS.escape(a||'')}"]`)?.focus(); } }
+function openApprovalPopover(code,anchor){
+  const existing=document.getElementById('tfApprovalPop'); if(existing&&existing.dataset.anchor===code){ closeApprovalPopover(); return; }
+  closeApprovalPopover();
+  const info=taskFilesFor(code); const files=info.files||[]; const st=info.status; const c=escapeHtml(code); const label=escapeHtml(stripHoldMark(code)||'');
+  const filesLink=files.length?`<button type="button" class="tf-pop-link" data-task-id="${c}" onclick="closeApprovalPopover();openTaskFiles(this.dataset.taskId)">📎 عرض الملفات (${files.length})</button>`:'';
+  let body;
+  if(st==='approved') body=`<div class="tf-pop-info"><b class="ok">🔒 معتمدة — نهائي</b>${info.decided_by?`<small>اعتمدها: ${escapeHtml(info.decided_by)} · ${escapeHtml(formatTaskFileDate(info.decided_at))}</small>`:''}</div>`;
+  else if(!files.length) body=`<div class="tf-pop-info">لا توجد ملفات لاعتمادها بعد.<small>يظهر خيار الاعتماد بعد رفع فريق ميادين للملفات.</small></div>`;
+  else if(canApproveTaskFiles()) body=`<p class="tf-pop-t">اعتماد ملفات المهمة ${label}${st==='rejected'?' · الحالة الحالية: غير معتمد':''}</p><button type="button" class="tf-pop-opt ok" data-task-id="${c}" onclick="decideTaskFiles(this.dataset.taskId,'approved',this,true)">✓ معتمد</button>${st==='rejected'?'':`<button type="button" class="tf-pop-opt no" data-task-id="${c}" onclick="decideTaskFiles(this.dataset.taskId,'rejected',this,true)">✕ غير معتمد</button>`}<div class="tf-msg" id="tfPopMsg" role="status"></div>`;
+  else body=`<div class="tf-pop-info"><b>${TASK_APPROVAL_LABELS[st]||'بانتظار الاعتماد'}</b>${st==='rejected'&&info.decided_by?`<small>${escapeHtml(info.decided_by)} · ${escapeHtml(formatTaskFileDate(info.decided_at))}</small>`:''}</div>`;
+  const pop=document.createElement('div'); pop.id='tfApprovalPop'; pop.className='tf-pop'; pop.dataset.anchor=code; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label',`اعتماد الأمانة للمهمة ${stripHoldMark(code)||''}`);
+  pop.innerHTML=body+filesLink; document.body.appendChild(pop);
+  const r=anchor.getBoundingClientRect(); const w=pop.offsetWidth, h=pop.offsetHeight;
+  let top=r.bottom+6; if(top+h>window.innerHeight-8) top=Math.max(8,r.top-h-6);
+  let left=r.right-w; left=Math.min(Math.max(8,left),window.innerWidth-w-8);
+  pop.style.top=(top+window.scrollY)+'px'; pop.style.left=(left+window.scrollX)+'px';
+  setTimeout(()=>{ document.addEventListener('mousedown',approvalPopoverOutside,true); document.addEventListener('keydown',approvalPopoverKey,true); window.addEventListener('resize',closeApprovalPopover); document.addEventListener('scroll',closeApprovalPopover,{capture:true,passive:true}); },0);
+  pop.querySelector('button')?.focus();
 }
 function taskFilesSectionHtml(r,compact){
   const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
@@ -5940,13 +5980,15 @@ async function deleteTaskFile(fileId,code,btn){
   try{ const data=await taskFilesRequest({action:'task_file_delete',file_id:fileId}); applyTaskFilesSummary(code,data.summary); showAppToast('تم حذف الملف.'); }
   catch(e){ btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر حذف الملف.'),'err'); }
 }
-async function decideTaskFiles(code,decision,btn){
+async function decideTaskFiles(code,decision,btn,fromPopover){
+  if(decision==='approved'&&!window.confirm('اعتماد ملفات المهمة نهائي ولا يمكن التراجع عنه. متابعة؟')) return;
   btn.disabled=true;
   try{
     const data=await taskFilesRequest({action:'task_file_decision',task_code:code,decision});
-    applyTaskFilesSummary(code,data.summary);
+    if(fromPopover){ const key=taskCodeKey(code); if(data.summary) taskFilesByCode[key]=data.summary; closeApprovalPopover(); applyFilters(); }
+    else applyTaskFilesSummary(code,data.summary);
     showAppToast(decision==='approved'?'تم الاعتماد.':'تم تسجيل عدم الاعتماد.');
-  }catch(e){ btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر حفظ القرار.'),'err'); }
+  }catch(e){ btn.disabled=false; const m=taskFilesError(e,'تعذر حفظ القرار.'); if(fromPopover){ const el=document.getElementById('tfPopMsg'); if(el){ el.textContent=m; el.className='tf-msg err'; } } else setTaskFilesMsg(m,'err'); }
 }
 async function openTaskFile(fileId,mode,btn){
   // تُفتح النافذة فورًا (قبل الطلب) حتى لا يحجبها المتصفح كنافذة منبثقة.
