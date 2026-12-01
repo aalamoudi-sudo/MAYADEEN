@@ -8230,8 +8230,6 @@ function buildReportData(type='daily'){
     {title:'الملخص التنفيذي',rows:kpis.map(k=>({المؤشر:k.label,القيمة:k.value}))},
     {title:type==='pmoDaily'?'آخر ما تم إنجازه':'تفاصيل التقرير',rows:reportEmptyMessage(r.detailRows)},
     {title:'أهم البنود الحرجة',rows:reportEmptyMessage(r.criticalItems.map(c=>({النوع:c.type,البند:c.title,التفاصيل:c.detail})))},
-    {title:'التصعيدات النشطة',rows:reportEmptyMessage(r.escalations.map(e=>({المستوى:e.level,البند:e.title,الجهة:e.to,الحالة:e.status})))},
-    {title:'مؤشرات تشغيلية إضافية',rows:r.metrics},
     {title:'التوصيات التنفيذية',rows:r.recommendations.map((x,i)=>({الرقم:i+1,التوصية:x}))}
   ];
   const phaseStats=getSharedProjectPhaseStats();
