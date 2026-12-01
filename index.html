@@ -1753,19 +1753,30 @@ a.tf-btn{text-decoration:none}
 #tasks .task-table-card:not(.is-expanded) .task-table{width:100%;min-width:100%;table-layout:fixed}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(7),
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+12){display:none}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(1){width:90px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(2){width:280px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(3){width:120px}
+#tasks .task-table .th-short{display:none}
+/* عرض مختصر: كل الأعمدة الأساسية داخل الشاشة */
+#tasks .task-table-card:not(.is-expanded) .task-table{border-spacing:0 3px!important}
+#tasks .task-table-card:not(.is-expanded) .task-table .th-full{display:none}
+#tasks .task-table-card:not(.is-expanded) .task-table .th-short{display:inline}
+#tasks .task-table-card:not(.is-expanded) .task-table thead th{height:40px!important;padding:0 8px!important;white-space:nowrap!important;line-height:1.2}
+#tasks .task-table-card:not(.is-expanded) .task-table thead th:first-child,#tasks .task-table-card:not(.is-expanded) .task-table tbody td:first-child{padding-right:14px!important}
+#tasks .task-table-card:not(.is-expanded) .task-table tbody tr{height:44px}
+#tasks .task-table-card:not(.is-expanded) .task-table td{padding:6px 8px;font-size:12.5px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(1){width:56px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(2){width:auto}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(3){width:80px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(4),
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(5){width:110px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(6){width:140px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:165px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:240px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:120px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:140px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(5){width:84px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(6){width:108px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:100px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:128px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:62px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:70px}
+#tasks .task-table-card:not(.is-expanded) .task-table .amanah-note-add-label{display:inline;color:var(--muted);font-weight:700}
+#tasks .task-table-card:not(.is-expanded) .task-table .pill{padding-inline:8px}
 @media(max-width:1100px){
   #tasks .task-table-toolbar{align-items:flex-start;flex-direction:column}
-  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:1515px}
+  #tasks .task-table-card:not(.is-expanded) .task-table{min-width:940px}
 }
 </style>
 <link rel="preload" as="image" href="/assets/mayadeen-logo-20261124.png" fetchpriority="high"/>
@@ -2162,13 +2173,13 @@ a.tf-btn{text-decoration:none}
           <button type="button" class="task-date-chip chip-approval" data-date-filter="approval" onclick="setTaskDateFilter('approval')"><span>بانتظار اعتماد الأمانة</span><b id="taskApprovalPendingCount">0</b></button><button type="button" class="task-date-chip chip-hold" data-date-filter="hold" onclick="setTaskDateFilter('hold')"><span><i class="hold-ico" aria-hidden="true"></i>مرتبطة بموعد التدشين</span><b id="taskHoldCount">0</b></button>
         </div>
         <div class="task-table-toolbar" role="group" aria-label="طريقة عرض جدول المهام">
-          <span id="taskTableViewHint">عرض مختصر للأعمدة الأساسية؛ افتح المهمة لعرض تفاصيلها.</span>
+          <span id="taskTableViewHint">عرض مختصر للأعمدة الأساسية.</span>
           <button type="button" id="taskTableViewToggle" aria-expanded="false" onclick="toggleTaskTableDetails()">إظهار بقية الأعمدة</button>
         </div>
         <div class="card task-table-card" id="taskTableCard">
           <table class="data-table task-table" id="taskTable">
             <thead><tr>
-              <th class="task-col-code">كود المهمة</th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up">مسؤول المتابعة<br>من الأمانة</th><th class="task-col-amanah-note">ملاحظة متابعة<br>الأمانة</th><th class="task-col-files">المرفقات</th><th class="task-col-amanah-approval">اعتماد<br>الأمانة</th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
+              <th class="task-col-code"><span class="th-full">كود المهمة</span><span class="th-short" title="كود المهمة">الكود</span></th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up"><span class="th-full">مسؤول المتابعة<br>من الأمانة</span><span class="th-short" title="مسؤول المتابعة من الأمانة">متابعة الأمانة</span></th><th class="task-col-amanah-note"><span class="th-full">ملاحظة متابعة<br>الأمانة</span><span class="th-short" title="ملاحظة متابعة الأمانة">ملاحظة الأمانة</span></th><th class="task-col-files"><span class="th-full">المرفقات</span><span class="th-short" title="المرفقات">مرفقات</span></th><th class="task-col-amanah-approval"><span class="th-full">اعتماد<br>الأمانة</span><span class="th-short" title="اعتماد الأمانة">اعتماد</span></th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -6146,7 +6157,7 @@ function toggleTaskTableDetails(forceExpanded){
   card.classList.toggle('is-expanded',expanded);
   button.setAttribute('aria-expanded',String(expanded));
   button.textContent=expanded?'عرض مختصر':'إظهار بقية الأعمدة';
-  if(hint) hint.textContent=expanded?'تظهر جميع أعمدة المهمة.':'عرض مختصر للأعمدة الأساسية؛ افتح المهمة لعرض تفاصيلها.';
+  if(hint) hint.textContent=expanded?'تظهر جميع أعمدة المهمة.':'عرض مختصر للأعمدة الأساسية.';
   return expanded;
 }
 
