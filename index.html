@@ -8221,7 +8221,7 @@ function buildReportData(type='daily'){
       {label:'أوامر تغيير عالية الخطورة',value:noData?NO_KPI_DATA_TEXT:m.highRiskCo}
     ],
     recommendations:[
-      noData?NO_KPI_DATA_TEXT:(readiness.score<70?'فتح جلسة متابعة تشغيلية عاجلة للمتأخرات والتصعيدات.':'الاستمرار في المتابعة الدورية الحالية، الأداء ضمن النطاق المقبول.'),
+      noData?NO_KPI_DATA_TEXT:(readiness.score<70?'فتح جلسة متابعة تشغيلية عاجلة للمتأخرات والتصعيدات.':'الاستمرار في المتابعة الدورية الحالية، الأداء ضمن النطاق المقبول (70% فأعلى).'),
       active.some(e=>e.level==='Level 4')?'حسم التصعيدات الحرجة (Level 4) فوراً وتوثيق القرار التنفيذي.':'لا توجد تصعيدات حرجة (Level 4) مفتوحة حالياً.'
     ],
     weekly
