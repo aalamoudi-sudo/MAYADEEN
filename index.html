@@ -2264,16 +2264,12 @@ a.tf-btn{text-decoration:none}
           </div>
         </div>
 
-        <!-- Risk Trend + Opening Impact -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+        <!-- Risk Trend -->
+        <div style="display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px">
           <div class="card">
             <div class="sec-title"><h2>اتجاه المخاطر — آخر 30 يوماً</h2></div>
             <div style="height:170px"><canvas id="rm-trendChart"></canvas></div>
             <div id="rm-trendInsight" style="margin-top:8px;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:600;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)"></div>
-          </div>
-          <div class="card">
-            <div class="sec-title"><h2>المخاطر المؤثرة على الافتتاح</h2><span>تصنيف محفوظ من الخطة السابقة — موعد الافتتاح غير محدد</span></div>
-            <div id="rm-openingRisks" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;max-height:220px;overflow-y:auto"></div>
           </div>
         </div>
 
@@ -2300,8 +2296,8 @@ a.tf-btn{text-decoration:none}
             <div style="overflow:auto;max-height:400px">
               <table class="data-table" id="rm-registerTable">
                 <thead><tr>
-                  <th>#</th><th>الخطر</th><th>الفئة</th>
-                  <th>الاحتمالية</th><th>التأثير</th><th>الخطورة</th>
+                  <th>#</th><th>الخطر</th><th>التصنيف</th>
+                  <th>الاحتمالية</th><th>التأثير</th><th>وصف الخطر</th>
                   <th>المسؤول</th><th>الحالة</th>
                 </tr></thead>
                 <tbody id="rm-registerBody"></tbody>
@@ -7108,7 +7104,7 @@ function renderRiskRegister(){
   const q=(document.getElementById('rm-search')?.value||'').toLowerCase();
   const sev=document.getElementById('rm-filterSeverity')?.value||'';
   const st=document.getElementById('rm-filterStatus')?.value||'';
-  const filtered=risks.filter(r=>(!q||r.name.toLowerCase().includes(q)||r.cat.toLowerCase().includes(q)||r.owner.toLowerCase().includes(q))&&(!sev||r.sev===sev)&&(!st||r.status===st));
+  const filtered=risks.filter(r=>(!q||r.name.toLowerCase().includes(q)||String(r.desc||'').toLowerCase().includes(q)||r.cat.toLowerCase().includes(q)||r.owner.toLowerCase().includes(q))&&(!sev||r.sev===sev)&&(!st||r.status===st));
   const cEl=document.getElementById('rm-registerCount');
   if(cEl) cEl.textContent=`${filtered.length} من ${risks.length}`;
   const tbody=document.getElementById('rm-registerBody');
@@ -7125,11 +7121,11 @@ function renderRiskRegister(){
     return `
     <tr class="${r.sev==='حرج'?'risk-row-critical':r.sev==='مرتفع'?'risk-row-high':''}" style="cursor:pointer" onclick="openRiskDetail(${JSON.stringify(r.id).replace(/&/g,'&amp;').replace(/"/g,'&quot;')})">
       <td style="color:var(--muted)">${r.id}</td>
-      <td><div style="font-weight:600;color:#d0d8f0">${escapeHtml(r.name)}</div><div style="font-size:10.5px;color:var(--muted);margin-top:2px">${escapeHtml(r.desc)}</div></td>
+      <td><div style="font-weight:600;color:#d0d8f0">${escapeHtml(r.name)}</div></td>
       <td><span style="background:rgba(124,92,255,.15);color:#a07dff;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700">${escapeHtml(r.cat)}</span></td>
       <td style="text-align:center;font-weight:700">${probLbls[r.prob]}</td>
       <td style="text-align:center;font-weight:700">${probLbls[r.impact]}</td>
-      <td><span class="risk-badge" style="background:${r.severityColor}22;color:${r.severityColor};border:1px solid ${r.severityColor}44">${r.sev}</span></td>
+      <td style="font-size:12px;line-height:1.7;color:var(--muted);min-width:220px;max-width:360px;white-space:normal">${r.desc?escapeHtml(r.desc):'—'}</td>
       <td style="font-size:12px">${escapeHtml(r.owner)}</td>
       <td>
         <span class="pill ${pillCls}">${statusUpdated}</span>
