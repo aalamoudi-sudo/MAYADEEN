@@ -2906,6 +2906,7 @@ function sectionLoadingNotice(page,message){
   if(!notice){notice=document.createElement('div');notice.className='section-load-notice';notice.style.cssText='margin:10px 0;padding:10px 14px;border:1px solid rgba(0,212,255,.25);border-radius:10px;color:var(--muted);background:rgba(0,212,255,.06)';page.prepend(notice);}
   notice.textContent=message; notice.hidden=false;
 }
+function clearSectionLoadingNotice(page){page?.querySelector(':scope > .section-load-notice')?.setAttribute('hidden','');page?.removeAttribute('aria-busy');}
 function applySectionDatasets(data){
   const d=data||{};
   if(Array.isArray(d.approvals)) approvals=normalizeApprovalRows(d.approvals).filter(r=>!isTestOrSyntheticRecord_(r));
@@ -2937,6 +2938,7 @@ async function ensureSectionData(pageId,{force=false}={}){
   const missing=required.filter(name=>!loadedDashboardDatasets.has(name));
   if(!missing.length){
     sectionLoadState.set(pageId,{status:'loaded',loadedAt:Date.now()});
+    clearSectionLoadingNotice(document.getElementById(pageId));
     renderPageIfNeeded(pageId);
     return true;
   }
@@ -2951,12 +2953,18 @@ async function ensureSectionData(pageId,{force=false}={}){
       console.info('⏱️ [DashboardSectionProfile]',{page_id:pageId,requested_datasets:missing,duration_ms:Math.round(performance.now()-sectionStartedAt),server_duration_ms:result.section_meta?.duration_ms,spreadsheet_open_ms:result.section_meta?.performance?.spreadsheet_open_ms});
       if(result.section_meta?.performance?.datasets)console.table(result.section_meta.performance.datasets);
       const responseUser=String(result.user?.username||'').trim().toLowerCase(), activeUser=String(currentUser?.username||'').trim().toLowerCase();
-      if(sequence!==syncRequestSequence||token!==sessionToken||generation!==authGeneration||responseUser!==activeUser)return false;
+      if(sequence!==syncRequestSequence||token!==sessionToken||generation!==authGeneration||responseUser!==activeUser){
+        // A newer sync replaced this request. If that sync already delivered the data, drop the banner;
+        // otherwise clear the stale 'loading' entry so the next visit fetches again.
+        if(sectionLoadState.get(pageId)?.promise===promise)sectionLoadState.delete(pageId);
+        if(required.every(name=>loadedDashboardDatasets.has(name))||sectionLoadState.get(pageId)?.status==='loaded')clearSectionLoadingNotice(page);
+        return false;
+      }
       applySectionDatasets(result.datasets);
       Object.keys(result.datasets||{}).forEach(name=>loadedDashboardDatasets.add(name));
       Object.entries(SECTION_DATASETS).forEach(([id,names])=>{if(names.some(name=>Object.prototype.hasOwnProperty.call(result.datasets||{},name)))pageRenderState[id]={rendered:false,dataVersion:-1};});
       sectionLoadState.set(pageId,{status:'loaded',loadedAt:Date.now()});
-      page?.querySelector(':scope > .section-load-notice')?.setAttribute('hidden',''); page?.removeAttribute('aria-busy');
+      clearSectionLoadingNotice(page);
       if(getActivePageId()===pageId)renderPageIfNeeded(pageId,true);
       return true;
     }catch(error){
