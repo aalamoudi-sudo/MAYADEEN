@@ -8353,8 +8353,8 @@ function phaseReportStatusKey(t){
 }
 function buildPhaseReport(phase){
   const phaseIndex=Math.max(0,PROJECT_PHASE_ORDER.indexOf(phase))+1;
-  const list=(tasks||[]).filter(t=>t.phase===phase).slice()
-    .sort((a,b)=>stripHoldMark(a.code).localeCompare(stripHoldMark(b.code),'en',{numeric:true}));
+  // Keep the WBS sheet order (tasks arrive from the sheet top-to-bottom).
+  const list=(tasks||[]).filter(t=>t.phase===phase);
   const counts={done:0,progress:0,late:0,notStarted:0,hold:0};
   const items=list.map(t=>{ const key=phaseReportStatusKey(t); counts[key]++; return {task:t,key}; });
   const total=list.length, eligible=total-counts.hold;
@@ -8428,7 +8428,7 @@ ${kp('لم تبدأ',c.notStarted,'#B9B6CC')}
 <div class="phr-card"><div class="phr-ch"><b>توزيع حالة المهام</b><span>${pr.total} مهمة</span></div>
 <div class="phr-stack">${order.map(k=>c[k]?`<span style="width:${c[k]/pr.total*100}%;background:${PHASE_REPORT_STATUS[k].color}"></span>`:'').join('')}</div>
 <div class="phr-lgd" style="grid-template-columns:repeat(${Math.max(order.length,1)},1fr)">${order.map(k=>`<div><i style="background:${PHASE_REPORT_STATUS[k].color}"></i>${e(PHASE_REPORT_STATUS[k].label)}<b>${c[k]} · ${phaseReportPct(c[k],pr.total)}%</b></div>`).join('')}</div></div>
-<div class="phr-card"><div class="phr-ch"><b>سجل مهام المرحلة</b><span>مرتبة حسب الكود · ${pr.total} مهمة</span></div>
+<div class="phr-card"><div class="phr-ch"><b>سجل مهام المرحلة</b><span>بنفس ترتيب الشيت · ${pr.total} مهمة</span></div>
 <table class="phr-tbl"><thead><tr><th>الكود</th><th>المهمة</th><th>البداية</th><th>النهاية</th><th>الحالة</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
 </div></div>`;
 }
