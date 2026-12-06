@@ -1446,6 +1446,8 @@ button.tf-cell-upload{border:0;background:transparent;font:inherit;font-size:12p
 @media (hover:none){.tf-cell-upload.is-empty .tf-cell-upload-label{display:inline}}
 #tasks .task-table .task-col-files{width:120px}
 #tasks .task-table .task-col-amanah-approval{width:140px}
+/* إخفاء عمود المرفقات لمن يحمل hide_task_files = TRUE في شيت المستخدمين (الملفات نفسها لا تُحذف) */
+body.hide-task-files #tasks .task-table .task-col-files{display:none}
 #tasks .task-table thead th.task-col-amanah-approval{white-space:normal;line-height:1.5}
 .tf-att{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:0;background:transparent;color:#c4b5fd;font:inherit;font-weight:800;cursor:pointer}
 .tf-att:hover{background:rgba(124,92,255,.14)}
@@ -3104,10 +3106,14 @@ function applyPermissions(){
   const addApprovalBtn=document.getElementById('addApprovalBtn');
   if(addApprovalBtn) addApprovalBtn.style.display=canAccessPage('approvals')?'':'none';
   syncTaskEvidenceColumn();
+  syncTaskFilesColumn();
 }
 
 function canViewCompletionEvidence(){ return currentUser?.can_view_completion_evidence===true; }
 function canEditAmanahNote(){ return currentUser?.can_edit_amanah_note===true; }
+// يُخفى عمود المرفقات وقسم الملفات عن المستخدم إذا كان hide_task_files = TRUE في شيت المستخدمين.
+function canViewTaskFiles(){ return currentUser?.hide_task_files!==true; }
+function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); }
 function syncTaskEvidenceColumn(){
   const row=document.querySelector('#taskTable thead tr');
   if(!row) return;
@@ -5471,7 +5477,7 @@ function openDetail(code){
   <div><small>ملاحظات</small><b>${escapeHtml(r.notes||'-')}</b></div>
 </div>
 ${amanahNoteDetailHtml(r)}
-${taskFilesSectionHtml(r)}
+${canViewTaskFiles()?taskFilesSectionHtml(r):''}
 ${ownershipHtml(own)}
 ${depHtml}`; document.getElementById('modal').classList.add('active');}
 
@@ -6025,6 +6031,7 @@ function taskFilesError(e,fallback){ const msg=String(e?.message||''); if(/outsi
 // نافذة مختصرة للملفات فقط (بدون تفاصيل المهمة الكاملة).
 let taskFilesContext='files';
 function openTaskFiles(code){
+  if(!canViewTaskFiles()) return;
   const r=findTaskRecordsByCode(code)[0]; if(!r) return;
   const modal=document.getElementById('modal'),content=document.getElementById('modalContent'),box=modal?.querySelector('.modal-box'); if(!modal||!content||!box) return;
   taskFilesContext='files';
@@ -6212,7 +6219,7 @@ function applyFilters(){
   if(!tbody) return;
   if(!data.length){
     const emptyMsg=taskDateFilter==='approval'?'لا توجد مهام بانتظار اعتماد الأمانة ضمن الفلاتر المختارة.':taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
-    const visibleColumns=(canViewCompletionEvidence()?17:16)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0);
+    const visibleColumns=(canViewCompletionEvidence()?17:16)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0)-(canViewTaskFiles()?0:1);
     tbody.innerHTML=`<tr><td colspan="${visibleColumns}" style="text-align:center;padding:36px 20px;color:var(--muted);font-size:var(--fs-body);background:rgba(255,255,255,.025);border-radius:10px">${emptyMsg}</td></tr>`;
     return;
   }
