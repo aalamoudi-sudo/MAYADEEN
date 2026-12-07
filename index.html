@@ -2545,6 +2545,8 @@ a.tf-btn{text-decoration:none}
 
       
 
+      <section class="page" id="resourcePlanning"></section>
+
       <!-- REPORTS GENERATOR -->
       <section class="page" id="reportsGenerator">
         <div class="page-header">
@@ -3025,7 +3027,7 @@ function isSessionExpiredError(e){return /Session expired|Unauthorized/i.test(St
 function returnToLoginForExpiredSession(){
   MayadeenAuth.clear(sessionStorage);
   dispatchAuth({type:'LOGOUT',error:'انتهت الجلسة. سجّل الدخول مرة أخرى.'});
-  authGeneration++; syncRequestSequence++; resetSectionLoads(); sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]};
+  authGeneration++; syncRequestSequence++; resetSectionLoads(); sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]}; resetResourcePlanning();
   const appDiv=document.getElementById('app'); if(appDiv){appDiv.classList.remove('visible');appDiv.style.cssText='display:none!important';}
   const loginDiv=document.getElementById('login'); if(loginDiv) loginDiv.style.cssText='display:flex!important';
   setLoginVisualState('idle'); updateLoginButtonState(false);
@@ -3122,6 +3124,7 @@ function hasFullAccessUser(user=currentUser){
   return REQUIRED_FULL_ACCESS_USERNAMES.includes(username)||String(user&&user.access_level||'').toLowerCase()==='full';
 }
 function canAccessPage(id){
+  if(id==='resourcePlanning') return resourcePlanningState.enabled===true;
   if(id==='urgentTasksPage') return canAccessPage('overview');
   if(id==='inquiries') return false; // قسم الاستفسارات محذوف من الواجهة.
   if(id==='executiveBoard') return isExecutiveBoardAllowedUser();
@@ -3251,7 +3254,7 @@ async function login(){
     console.warn('Login failed',e);
     MayadeenAuth.clear(sessionStorage);
     dispatchAuth({type:'FAILURE',error:sanitizeUserError(e,'تعذر تسجيل الدخول.')});
-    authGeneration++; syncRequestSequence++; sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]};
+    authGeneration++; syncRequestSequence++; sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]}; resetResourcePlanning();
     setLoginVisualState('idle');
     showLoginError(sanitizeUserError(e,'تعذر تسجيل الدخول. تحقق من المستخدم أو كلمة المرور أو رابط Apps Script.'));
     return false;
@@ -3342,12 +3345,50 @@ document.addEventListener('DOMContentLoaded',function(){
   bootstrapSession();
 });
 
+let resourcePlanningState={enabled:false,loading:null};
+function resetResourcePlanning(){
+  resourcePlanningState={enabled:false,loading:null};
+  document.querySelector('.sidebar-nav .nav-item[data-page="resourcePlanning"]')?.remove();
+  const sec=document.getElementById('resourcePlanning'); if(sec){ sec.innerHTML=''; sec.classList.remove('active'); }
+}
+async function loadResourcePlanning(force){
+  if(resourcePlanningState.loading&&!force) return resourcePlanningState.loading;
+  const user=currentUser&&currentUser.username;
+  const run=(async()=>{
+    try{
+      const res=await postApi(getConfiguredApiUrl(),{action:'rp_bootstrap'});
+      const data=await res.json();
+      if(!currentUser||currentUser.username!==user) return;
+      const d=data&&data.ok&&data.data;
+      if(!d||d.enabled!==true||!d.html){ resetResourcePlanning(); return; }
+      resourcePlanningState.enabled=true;
+      const sec=document.getElementById('resourcePlanning'); if(sec) sec.innerHTML=d.html;
+      if(!document.querySelector('.sidebar-nav .nav-item[data-page="resourcePlanning"]')){
+        const anchor=document.querySelector('.sidebar-nav .nav-item[data-page="reportsGenerator"]');
+        if(anchor){
+          const btn=anchor.cloneNode(false);
+          btn.dataset.page='resourcePlanning'; btn.title=d.label||''; btn.setAttribute('aria-label',d.label||'');
+          btn.innerHTML='<span class="nav-icon" aria-hidden="true">◈</span><span class="nav-text"></span>';
+          btn.querySelector('.nav-text').textContent=d.label||'';
+          btn.style.display=''; btn.onclick=()=>showPage('resourcePlanning');
+          anchor.insertAdjacentElement('afterend',btn);
+        }
+      }
+      if(force) showAppToast('تم التحديث.');
+      else if(safeLocalGet('mayadeen.lastPage')==='resourcePlanning'&&getActivePageId()!=='resourcePlanning') showPage('resourcePlanning');
+    }catch(e){ console.warn('[rp] load failed',e); if(force) showAppToast('تعذر التحديث.'); }
+    finally{ resourcePlanningState.loading=null; }
+  })();
+  resourcePlanningState.loading=run;
+  return run;
+}
 function revealAuthenticatedApp(){
   if(authState.phase!==MayadeenAuth.phases.AUTHENTICATED) throw new Error('رفض عرض اللوحة قبل اكتمال التوثيق والصلاحيات.');
   applyPermissions(); startClock();
   const app=document.getElementById('app'); app.style.cssText='display:flex!important;min-height:100vh'; app.classList.add('visible');
   document.getElementById('login').style.cssText='display:none!important'; setLoginVisualState('idle');
   const preferred=safeLocalGet('mayadeen.lastPage')||'overview'; showPage(canAccessPage(preferred)?preferred:'overview');
+  resetResourcePlanning(); loadResourcePlanning();
 }
 async function bootstrapSession(){
   const saved=MayadeenAuth.read(sessionStorage);
@@ -3411,7 +3452,7 @@ async function validatePersistedSession(){
 function returnToAnonymousLogin(error){
   clearCompletionEvidenceState();
   prefetchedHomeResponse=null;
-  authGeneration++; syncRequestSequence++; sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]};
+  authGeneration++; syncRequestSequence++; sessionToken=''; currentUser={username:'',display_name:'',role:'',access_level:'none',allowed_pages:[]}; resetResourcePlanning();
   const app=document.getElementById('app'); app?.classList.remove('visible'); if(app) app.style.cssText='display:none!important';
   const loginDiv=document.getElementById('login'); if(loginDiv) loginDiv.style.cssText='display:flex!important';
   setLoginVisualState('idle'); updateLoginButtonState(false); if(error) showLoginError(error);
