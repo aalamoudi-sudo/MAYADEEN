@@ -1786,6 +1786,39 @@ a.tf-btn{text-decoration:none}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(12){width:70px}
 #tasks .task-table-card:not(.is-expanded) .task-table .amanah-note-add-label{display:inline;color:var(--muted);font-weight:700}
 #tasks .task-table-card:not(.is-expanded) .task-table .pill{padding-inline:8px}
+
+/* ===== العرض الكامل لجدول المهام (الخيار أ): صفوف أقصر، عناوين بسطر واحد، وتجميع أعمدة الملفات والاعتماد ===== */
+#tasks .task-table-card.is-expanded .task-table{width:2070px;min-width:2070px}
+#tasks .task-table-card.is-expanded .task-table tbody tr{height:46px}
+#tasks .task-table-card.is-expanded .task-table td{padding:7px 10px}
+#tasks .task-table-card.is-expanded .task-table thead th{white-space:nowrap!important;height:46px!important;padding:0 10px!important;line-height:1.2}
+#tasks .task-table-card.is-expanded .task-table thead th br{display:none}
+#tasks .task-table-card.is-expanded .task-table .task-col-code{width:80px}
+#tasks .task-table-card.is-expanded .task-table .task-col-name{width:280px}
+#tasks .task-table-card.is-expanded .task-table .task-col-status{width:112px}
+#tasks .task-table-card.is-expanded .task-table .task-col-date{width:104px}
+#tasks .task-table-card.is-expanded .task-table .task-col-path-owner{width:130px}
+#tasks .task-table-card.is-expanded .task-table .task-col-follow-up{width:140px}
+#tasks .task-table-card.is-expanded .task-table .task-col-amanah-follow-up{width:176px}
+#tasks .task-table-card.is-expanded .task-table .task-col-amanah-note{width:180px}
+#tasks .task-table-card.is-expanded .task-table .task-col-files{width:86px}
+#tasks .task-table-card.is-expanded .task-table .task-col-pm-approval{width:140px}
+#tasks .task-table-card.is-expanded .task-table .task-col-amanah-approval{width:134px}
+#tasks .task-table-card.is-expanded .task-table .task-col-priority{width:84px}
+#tasks .task-table-card.is-expanded .task-table .task-col-path{width:150px}
+#tasks .task-table-card.is-expanded .task-table :is(.task-col-phase,.task-col-type){width:104px}
+#tasks .task-table-card.is-expanded .task-table .task-col-duration{width:92px}
+#tasks .task-table-card.is-expanded .task-table .task-col-evidence{width:96px}
+#tasks .task-table-card.is-expanded .task-table :is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval,.task-col-priority){text-align:center}
+#tasks .task-table-card.is-expanded .task-table :is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval) .tf-cell{justify-content:center}
+/* مجموعة «الملفات والاعتماد»: خلفية بنفسجية خفيفة وخط علوي يربط الأعمدة الثلاثة */
+#tasks .task-table-card.is-expanded .task-table td:is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval){background:rgba(124,92,255,.085)}
+#tasks .task-table-card.is-expanded .task-table tbody tr:hover td:is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval){background:rgba(124,92,255,.16)}
+#tasks .task-table-card.is-expanded .task-table thead th:is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval){background:rgba(38,30,86,.96)!important;color:#c4b5fd!important;box-shadow:inset 0 2px 0 #8b5cf6!important}
+#tasks .task-table-card.is-expanded .task-table :is(th,td).task-col-files{border-right:1px solid rgba(167,139,250,.28)!important}
+#tasks .task-table-card.is-expanded .task-table :is(th,td).task-col-amanah-approval{border-left:1px solid rgba(167,139,250,.28)!important}
+:root[data-theme="light"] #tasks .task-table-card.is-expanded .task-table thead th:is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval){background:#ede9fe!important;color:#5b21b6!important}
+:root[data-theme="light"] #tasks .task-table-card.is-expanded .task-table td:is(.task-col-files,.task-col-pm-approval,.task-col-amanah-approval){background:rgba(124,92,255,.06)}
 @media(max-width:1100px){
   #tasks .task-table-toolbar{align-items:flex-start;flex-direction:column}
   #tasks .task-table-card:not(.is-expanded) .task-table{min-width:940px}
@@ -2191,7 +2224,7 @@ a.tf-btn{text-decoration:none}
         <div class="card task-table-card" id="taskTableCard">
           <table class="data-table task-table" id="taskTable">
             <thead><tr>
-              <th class="task-col-code"><span class="th-full">كود المهمة</span><span class="th-short" title="كود المهمة">الكود</span></th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up"><span class="th-full">مسؤول المتابعة<br>من الأمانة</span><span class="th-short" title="مسؤول المتابعة من الأمانة">متابعة الأمانة</span></th><th class="task-col-amanah-note"><span class="th-full">ملاحظة متابعة<br>الأمانة</span><span class="th-short" title="ملاحظة متابعة الأمانة">ملاحظة الأمانة</span></th><th class="task-col-files"><span class="th-full">المرفقات</span><span class="th-short" title="المرفقات">مرفقات</span></th><th class="task-col-pm-approval"><span class="th-full">تعميد<br>مدير المشروع</span><span class="th-short" title="تعميد مدير المشروع">تعميد</span></th><th class="task-col-amanah-approval"><span class="th-full">اعتماد<br>الأمانة</span><span class="th-short" title="اعتماد الأمانة">اعتماد</span></th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
+              <th class="task-col-code"><span class="th-full">كود المهمة</span><span class="th-short" title="كود المهمة">الكود</span></th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up"><span class="th-full">مسؤول المتابعة <br>من الأمانة</span><span class="th-short" title="مسؤول المتابعة من الأمانة">متابعة الأمانة</span></th><th class="task-col-amanah-note"><span class="th-full">ملاحظة متابعة <br>الأمانة</span><span class="th-short" title="ملاحظة متابعة الأمانة">ملاحظة الأمانة</span></th><th class="task-col-files"><span class="th-full">المرفقات</span><span class="th-short" title="المرفقات">مرفقات</span></th><th class="task-col-pm-approval"><span class="th-full">تعميد <br>مدير المشروع</span><span class="th-short" title="تعميد مدير المشروع">تعميد</span></th><th class="task-col-amanah-approval"><span class="th-full">اعتماد <br>الأمانة</span><span class="th-short" title="اعتماد الأمانة">اعتماد</span></th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
             </tr></thead>
             <tbody></tbody>
           </table>
