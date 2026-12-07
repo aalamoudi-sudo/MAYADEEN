@@ -1448,6 +1448,15 @@ button.tf-cell-upload{border:0;background:transparent;font:inherit;font-size:12p
 #tasks .task-table .task-col-amanah-approval{width:140px}
 /* إخفاء عمود المرفقات لمن يحمل hide_task_files = TRUE في شيت المستخدمين (الملفات نفسها لا تُحذف) */
 body.hide-task-files #tasks .task-table .task-col-files{display:none}
+/* تعميد مدير المشروع: عمود داخلي لفريق ميادين فقط */
+#tasks .task-table .task-col-pm-approval{width:150px}
+body.hide-task-files #tasks .task-table .task-col-pm-approval,body.is-client-view #tasks .task-table .task-col-pm-approval,body.is-client-view .chip-pm{display:none}
+.tf-pm-cell{display:inline-flex;align-items:center;border:0;background:transparent;padding:0;cursor:pointer;font:inherit}
+.tf-pm-cell:focus-visible{outline:2px solid rgba(167,139,250,.8);outline-offset:2px;border-radius:999px}
+.tf-pm-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tf-pm-row small{color:var(--muted);font-size:10.5px}
+.tf-badge.is-mini{padding:1px 8px;font-size:10.5px}
+.chip-pm b{background:rgba(56,189,248,.18)!important;color:#bae6fd!important}
 #tasks .task-table thead th.task-col-amanah-approval{white-space:normal;line-height:1.5}
 .tf-att{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:0;background:transparent;color:#c4b5fd;font:inherit;font-weight:800;cursor:pointer}
 .tf-att:hover{background:rgba(124,92,255,.14)}
@@ -1754,7 +1763,7 @@ a.tf-btn{text-decoration:none}
 #tasks .task-table-toolbar button:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
 #tasks .task-table-card:not(.is-expanded) .task-table{width:100%;min-width:100%;table-layout:fixed}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(7),
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+12){display:none}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(n+13){display:none}
 #tasks .task-table .th-short{display:none}
 /* عرض مختصر: كل الأعمدة الأساسية داخل الشاشة */
 #tasks .task-table-card:not(.is-expanded) .task-table{border-spacing:0 3px!important}
@@ -1773,7 +1782,8 @@ a.tf-btn{text-decoration:none}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(8){width:100px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(9){width:128px}
 #tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(10){width:62px}
-#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:70px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(11){width:96px}
+#tasks .task-table-card:not(.is-expanded) .task-table :is(th,td):nth-child(12){width:70px}
 #tasks .task-table-card:not(.is-expanded) .task-table .amanah-note-add-label{display:inline;color:var(--muted);font-weight:700}
 #tasks .task-table-card:not(.is-expanded) .task-table .pill{padding-inline:8px}
 @media(max-width:1100px){
@@ -2172,7 +2182,7 @@ a.tf-btn{text-decoration:none}
         <div class="task-date-filter" id="taskDateFilter" aria-label="فلتر تاريخ استحقاق المهام">
           <button type="button" class="task-date-chip active" data-date-filter="all" onclick="setTaskDateFilter('all')"><span>كل المهام</span><b id="taskDateAllCount">0</b></button>
           <button type="button" class="task-date-chip chip-actionable" data-date-filter="actionable" onclick="setTaskDateFilter('actionable')"><span>▶ متبقية غير معلّقة</span><b id="taskActionableCount">0</b></button>
-          <button type="button" class="task-date-chip chip-approval" data-date-filter="approval" onclick="setTaskDateFilter('approval')"><span>بانتظار اعتماد الأمانة</span><b id="taskApprovalPendingCount">0</b></button><button type="button" class="task-date-chip chip-hold" data-date-filter="hold" onclick="setTaskDateFilter('hold')"><span><i class="hold-ico" aria-hidden="true"></i>مرتبطة بموعد التدشين</span><b id="taskHoldCount">0</b></button>
+          <button type="button" class="task-date-chip chip-approval" data-date-filter="approval" onclick="setTaskDateFilter('approval')"><span>بانتظار اعتماد الأمانة</span><b id="taskApprovalPendingCount">0</b></button><button type="button" class="task-date-chip chip-pm" data-date-filter="pm" onclick="setTaskDateFilter('pm')"><span>بانتظار تعميد مدير المشروع</span><b id="taskPmPendingCount">0</b></button><button type="button" class="task-date-chip chip-hold" data-date-filter="hold" onclick="setTaskDateFilter('hold')"><span><i class="hold-ico" aria-hidden="true"></i>مرتبطة بموعد التدشين</span><b id="taskHoldCount">0</b></button>
         </div>
         <div class="task-table-toolbar" role="group" aria-label="طريقة عرض جدول المهام">
           <span id="taskTableViewHint">عرض مختصر للأعمدة الأساسية.</span>
@@ -2181,7 +2191,7 @@ a.tf-btn{text-decoration:none}
         <div class="card task-table-card" id="taskTableCard">
           <table class="data-table task-table" id="taskTable">
             <thead><tr>
-              <th class="task-col-code"><span class="th-full">كود المهمة</span><span class="th-short" title="كود المهمة">الكود</span></th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up"><span class="th-full">مسؤول المتابعة<br>من الأمانة</span><span class="th-short" title="مسؤول المتابعة من الأمانة">متابعة الأمانة</span></th><th class="task-col-amanah-note"><span class="th-full">ملاحظة متابعة<br>الأمانة</span><span class="th-short" title="ملاحظة متابعة الأمانة">ملاحظة الأمانة</span></th><th class="task-col-files"><span class="th-full">المرفقات</span><span class="th-short" title="المرفقات">مرفقات</span></th><th class="task-col-amanah-approval"><span class="th-full">اعتماد<br>الأمانة</span><span class="th-short" title="اعتماد الأمانة">اعتماد</span></th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
+              <th class="task-col-code"><span class="th-full">كود المهمة</span><span class="th-short" title="كود المهمة">الكود</span></th><th class="task-col-name">اسم المهمة</th><th class="task-col-status">الحالة</th><th class="task-col-date">تاريخ البداية</th><th class="task-col-date">تاريخ النهاية</th><th class="task-col-path-owner">مسؤول المسار</th><th class="task-col-follow-up">مسؤول المتابعة</th><th class="task-col-amanah-follow-up"><span class="th-full">مسؤول المتابعة<br>من الأمانة</span><span class="th-short" title="مسؤول المتابعة من الأمانة">متابعة الأمانة</span></th><th class="task-col-amanah-note"><span class="th-full">ملاحظة متابعة<br>الأمانة</span><span class="th-short" title="ملاحظة متابعة الأمانة">ملاحظة الأمانة</span></th><th class="task-col-files"><span class="th-full">المرفقات</span><span class="th-short" title="المرفقات">مرفقات</span></th><th class="task-col-pm-approval"><span class="th-full">تعميد<br>مدير المشروع</span><span class="th-short" title="تعميد مدير المشروع">تعميد</span></th><th class="task-col-amanah-approval"><span class="th-full">اعتماد<br>الأمانة</span><span class="th-short" title="اعتماد الأمانة">اعتماد</span></th><th class="task-col-priority" id="taskPriorityHeader">الأولوية</th><th class="task-col-path">المسار الرئيسي</th><th class="task-col-phase">المرحلة</th><th class="task-col-type">نوع المهمة</th><th class="task-col-duration">مدة التنفيذ</th><th class="task-col-evidence" id="taskEvidenceHeader">دليل الإنجاز</th><th class="task-col-action" id="taskEscalationHeader" style="display:none">الإجراءات</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -3113,7 +3123,11 @@ function canViewCompletionEvidence(){ return currentUser?.can_view_completion_ev
 function canEditAmanahNote(){ return currentUser?.can_edit_amanah_note===true; }
 // يُخفى عمود المرفقات وقسم الملفات عن المستخدم إذا كان hide_task_files = TRUE في شيت المستخدمين.
 function canViewTaskFiles(){ return currentUser?.hide_task_files!==true; }
-function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); }
+function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); document.body.classList.toggle('is-client-view',isClientView()); if(isClientView()&&typeof taskDateFilter!=='undefined'&&taskDateFilter==='pm') taskDateFilter='all'; }
+// حسابات العميل (is_client = TRUE) لا ترى إلا الملفات المعمّدة من مدير المشروع، ولا ترى عمود التعميد.
+function isClientView(){ return currentUser?.is_client===true; }
+// مدير المشروع (can_approve_internal_files = TRUE) يعمّد الملفات قبل ظهورها للعميل.
+function canApproveInternalFiles(){ return currentUser?.can_approve_internal_files===true; }
 function syncTaskEvidenceColumn(){
   const row=document.querySelector('#taskTable thead tr');
   if(!row) return;
@@ -5881,7 +5895,8 @@ function riyadhTodayKey(){return dateToKey_(refreshRiyadhToday());}
 // متبقية غير معلّقة = غير مكتملة وغير معلّقة لحين الموعد.
 function isTaskActionableNow(task){ const st=classifyStatus(task); return st!=='مكتملة'&&st!=='معلّقة لحين الموعد'&&st!=='ملغاة'; }
 function setTaskDateFilter(value){
-  taskDateFilter=['actionable','hold','approval'].includes(value)?value:'all';
+  taskDateFilter=['actionable','hold','approval','pm'].includes(value)?value:'all';
+  if(taskDateFilter==='pm'&&isClientView()) taskDateFilter='all';
   if(taskDateFilter==='all'){
     const stSel=document.getElementById('filterStatus'); if(stSel) stSel.value='';
     ['quickFilter','overdueOnly','computedStatusFilter','taskQuickFilter'].forEach(k=>{if(k in window) window[k]='';});
@@ -5894,6 +5909,7 @@ function updateTaskDateFilterUI(counts){
   const act=document.getElementById('taskActionableCount'); if(act) act.textContent=counts.actionable;
   const hold=document.getElementById('taskHoldCount'); if(hold) hold.textContent=counts.hold;
   const appr=document.getElementById('taskApprovalPendingCount'); if(appr) appr.textContent=counts.approval||0;
+  const pm=document.getElementById('taskPmPendingCount'); if(pm) pm.textContent=counts.pm||0;
 }
 
 function globalSearchFn(q){
@@ -5937,6 +5953,34 @@ const TASK_APPROVAL_LABELS={pending:'بانتظار الاعتماد',approved:'
 function taskCodeKey(code){ return String(code||'').replace(/\*/g,'').trim(); }
 function taskFilesFor(code){ return taskFilesByCode[taskCodeKey(code)]||{status:'',files:[]}; }
 function isTaskApprovalPending(r){ return taskFilesFor(r.code).status==='pending'; }
+const TASK_PM_LABELS={pending:'بانتظار التعميد',approved:'معمّد',rejected:'مرفوض'};
+function taskPmCounts(r){ const c={pending:0,approved:0,rejected:0}; (taskFilesFor(r.code).files||[]).forEach(f=>{ const st=f.pm_status||'pending'; if(st in c) c[st]++; }); return c; }
+function isTaskPmPending(r){ return !isClientView()&&taskPmCounts(r).pending>0; }
+function taskPmApprovalCellHtml(r){
+  if(isClientView()) return '';
+  const files=taskFilesFor(r.code).files||[]; if(!files.length) return '<span class="amanah-note-empty">—</span>';
+  const c=taskPmCounts(r); let st,text;
+  if(c.pending){ st='pending'; text=`بانتظار التعميد (${c.pending})`; }
+  else if(c.rejected&&!c.approved){ st='rejected'; text='مرفوض'; }
+  else if(c.rejected){ st='rejected'; text=`مرفوض (${c.rejected})`; }
+  else { st='approved'; text='معمّد ✓'; }
+  return `<button type="button" class="tf-pm-cell" data-task-id="${escapeHtml(r.code)}" aria-label="تعميد مدير المشروع للمهمة ${escapeHtml(stripHoldMark(r.code)||'')}: ${text}" onclick="event.stopPropagation();openTaskFiles(this.dataset.taskId)"><span class="tf-badge ${st}">${text}</span></button>`;
+}
+function taskPmFileHtml(f,code){
+  if(isClientView()) return '';
+  const st=f.pm_status||'pending';
+  const who=st!=='pending'&&f.pm_decided_by?`<small>${st==='approved'?'عمّده':'رفضه'}: ${escapeHtml(f.pm_decided_by)}${f.pm_decided_at?' · '+escapeHtml(formatTaskFileDate(f.pm_decided_at)):''}</small>`:st==='pending'?'<small>لا يظهر للعميل قبل تعميد مدير المشروع</small>':'';
+  const btns=canApproveInternalFiles()&&st!=='approved'?`<button type="button" class="tf-btn ok" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" onclick="decideTaskFilePm(this.dataset.fileId,this.dataset.taskId,'approved',this)">✓ تعميد</button>${st==='pending'?`<button type="button" class="tf-btn no" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" onclick="decideTaskFilePm(this.dataset.fileId,this.dataset.taskId,'rejected',this)">✕ رفض</button>`:''}`:'';
+  return `<div class="tf-pm-row"><span class="tf-badge is-mini ${st}">${TASK_PM_LABELS[st]||st}</span>${who}${btns}</div>`;
+}
+async function decideTaskFilePm(fileId,code,decision,btn){
+  if(btn) btn.disabled=true;
+  try{
+    const data=await taskFilesRequest({action:'task_file_pm_decision',file_id:fileId,decision});
+    applyTaskFilesSummary(code,data.summary);
+    showAppToast(decision==='approved'?'تم تعميد الملف، وصار ظاهرًا للعميل.':'تم رفض الملف، ولن يظهر للعميل.');
+  }catch(e){ if(btn) btn.disabled=false; setTaskFilesMsg(taskFilesError(e,'تعذر حفظ التعميد.'),'err'); }
+}
 function canApproveTaskFiles(){ return currentUser?.can_approve_task_files===true; }
 // الصلاحية تأتي من السيرفر لكل مهمة (نفس صلاحيات المسار)، والسيرفر يتحقق منها مرة أخرى عند الرفع.
 function canUploadTaskFiles(r){ if(!r) return false; return taskUploadCodes==='*'||(taskUploadCodes instanceof Set&&taskUploadCodes.has(taskCodeKey(r.code))); }
@@ -6001,7 +6045,7 @@ function openUploadPopover(code,anchor){
 function taskFilesSectionHtml(r,compact){
   const info=taskFilesFor(r.code); const files=info.files||[]; const st=info.status;
   const code=escapeHtml(r.code); const locked=st==='approved';
-  const fileRows=files.map(f=>f.link_url?`<div class="tf-file"><span aria-hidden="true" class="tf-drive-ico">${TF_DRIVE_SVG}</span><span class="tf-name">${escapeHtml(f.file_name)}<span class="tf-link-tag">رابط Drive</span><small>${escapeHtml(formatTaskFileDate(f.uploaded_at))}</small></span><a class="tf-btn" href="${escapeHtml(safeDriveUrl(f.link_url))}" target="_blank" rel="noopener noreferrer">فتح الرابط</a>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`:`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small></span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
+  const fileRows=files.map(f=>f.link_url?`<div class="tf-file"><span aria-hidden="true" class="tf-drive-ico">${TF_DRIVE_SVG}</span><span class="tf-name">${escapeHtml(f.file_name)}<span class="tf-link-tag">رابط Drive</span><small>${escapeHtml(formatTaskFileDate(f.uploaded_at))}</small>${taskPmFileHtml(f,code)}</span><a class="tf-btn" href="${escapeHtml(safeDriveUrl(f.link_url))}" target="_blank" rel="noopener noreferrer">فتح الرابط</a>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`:`<div class="tf-file"><span aria-hidden="true">${/pdf$/i.test(f.file_name)?'📄':'📎'}</span><span class="tf-name">${escapeHtml(f.file_name)}<small>${escapeHtml(formatTaskFileDate(f.uploaded_at))} · ${escapeHtml(formatFileSize(f.size_bytes))}</small>${taskPmFileHtml(f,code)}</span><button type="button" class="tf-btn" data-file-id="${escapeHtml(f.file_id)}" onclick="openTaskFile(this.dataset.fileId,'download',this)">تحميل</button>${!locked&&canUploadTaskFiles(r)?`<button type="button" class="tf-btn ghost" data-file-id="${escapeHtml(f.file_id)}" data-task-id="${code}" aria-label="حذف ${escapeHtml(f.file_name)}" onclick="deleteTaskFile(this.dataset.fileId,this.dataset.taskId,this)">حذف</button>`:''}</div>`).join('');
   const upload=!locked&&canUploadTaskFiles(r)?`<div class="tf-add-row"><label class="tf-upload">⬆ رفع ملف<input type="file" class="tf-file-input" accept="${TASK_FILE_EXTENSIONS.map(e=>'.'+e).join(',')}" data-task-id="${code}" onchange="uploadTaskFile(this)"></label><button type="button" class="tf-upload" onclick="toggleTaskLinkForm(true)">${TF_DRIVE_SVG} إضافة رابط Drive</button></div>
 <div class="tf-link-form" id="tfLinkForm"><label>رابط الملف أو المجلد<input type="url" id="tfLinkUrl" dir="ltr" placeholder="https://drive.google.com/…" oninput="validateTaskLinkInput()"></label><div class="tf-link-check" id="tfLinkCheck" role="status"></div><label>اسم يظهر في القائمة<input type="text" id="tfLinkTitle" maxlength="180" placeholder="مثال: فيديو المحاكاة النهائي"></label><div class="tf-actions"><button type="button" class="tf-btn" data-task-id="${code}" onclick="addTaskFileLink(this.dataset.taskId,this)">إضافة الرابط</button><button type="button" class="tf-btn ghost" onclick="toggleTaskLinkForm(false)">إلغاء</button></div></div>`:'';
   let decisions='';
@@ -6196,13 +6240,15 @@ function applyFilters(){
     all:dataBeforeDateFilter.length,
     actionable:dataBeforeDateFilter.filter(isTaskActionableNow).length,
     hold:dataBeforeDateFilter.filter(r=>classifyStatus(r)==='معلّقة لحين الموعد').length,
-    approval:dataBeforeDateFilter.filter(isTaskApprovalPending).length
+    approval:dataBeforeDateFilter.filter(isTaskApprovalPending).length,
+    pm:dataBeforeDateFilter.filter(isTaskPmPending).length
   };
   updateTaskDateFilterUI(dateCounts);
   let data=dataBeforeDateFilter;
   if(taskDateFilter==='actionable') data=dataBeforeDateFilter.filter(isTaskActionableNow);
   if(taskDateFilter==='hold') data=dataBeforeDateFilter.filter(r=>classifyStatus(r)==='معلّقة لحين الموعد');
   if(taskDateFilter==='approval') data=dataBeforeDateFilter.filter(isTaskApprovalPending);
+  if(taskDateFilter==='pm') data=dataBeforeDateFilter.filter(isTaskPmPending);
 
 
   const badge=document.getElementById('taskTotalBadge');
@@ -6218,8 +6264,8 @@ function applyFilters(){
   const tbody=document.querySelector('#taskTable tbody');
   if(!tbody) return;
   if(!data.length){
-    const emptyMsg=taskDateFilter==='approval'?'لا توجد مهام بانتظار اعتماد الأمانة ضمن الفلاتر المختارة.':taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
-    const visibleColumns=(canViewCompletionEvidence()?17:16)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0)-(canViewTaskFiles()?0:1);
+    const emptyMsg=taskDateFilter==='pm'?'لا توجد ملفات بانتظار تعميد مدير المشروع ضمن الفلاتر المختارة.':taskDateFilter==='approval'?'لا توجد مهام بانتظار اعتماد الأمانة ضمن الفلاتر المختارة.':taskDateFilter==='actionable'?'لا توجد مهام متبقية غير معلّقة ضمن الفلاتر المختارة.':taskDateFilter==='hold'?'لا توجد مهام معلّقة ضمن الفلاتر المختارة.':path?`لا توجد مهام للمسار «${escapeHtml(path)}» ضمن بقية الفلاتر المختارة.`:'لا توجد مهام مطابقة لمعايير البحث الحالية.';
+    const visibleColumns=(canViewCompletionEvidence()?18:17)+(canEscalateOverdueTask()&&isOverdueTasksView()?1:0)-(canViewTaskFiles()?0:2)-(canViewTaskFiles()&&isClientView()?1:0);
     tbody.innerHTML=`<tr><td colspan="${visibleColumns}" style="text-align:center;padding:36px 20px;color:var(--muted);font-size:var(--fs-body);background:rgba(255,255,255,.025);border-radius:10px">${emptyMsg}</td></tr>`;
     return;
   }
@@ -6232,7 +6278,7 @@ function applyFilters(){
     const holdDash='<span class="hold-dash" tabindex="0" aria-label="يُحدد بعد اعتماد موعد التدشين">—</span>';
     // الضغط على صف المهمة لا يفتح نافذة التفاصيل؛ الملفات والاعتماد والملاحظة لها أزرارها داخل الصف.
     return `<tr${onHold?' class="task-hold"':''}>
-      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-files">${taskFilesCellHtml(r)}</td><td class="task-col-amanah-approval">${taskApprovalBadgeHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
+      <td class="task-col-code">${escapeHtml(stripHoldMark(r.code)||'-')}</td><td class="task-col-name">${taskOverflowText(r.name)}${isWbsCriticalTask(r)?'<span class="pill red" style="margin-inline-start:6px;font-size:10px">حرجة</span>':''}</td><td class="task-col-status"><span class="pill ${sc}">${onHold?'<i class="hold-ico" aria-hidden="true"></i>':''}${escapeHtml(taskStatusDisplayLabel(s)||'—')}</span></td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.start)}</td><td class="task-col-date">${onHold?holdDash:formatTaskTableDate(r.end)}${!onHold&&getTaskDelayDays(r)?`<div style="font-size:10.5px;color:#ff8fa0;margin-top:3px">${getTaskDelayDays(r)} يوم تأخير</div>`:''}</td><td class="task-col-path-owner">${taskOverflowText(r.executionOwner)}</td><td class="task-col-follow-up">${taskOverflowText(r.followUpOwner)}</td><td class="task-col-amanah-follow-up">${taskOverflowText(r.amanahFollowUpOwner)}</td><td class="task-col-amanah-note">${amanahNoteCellHtml(r)}</td><td class="task-col-files">${taskFilesCellHtml(r)}</td><td class="task-col-pm-approval">${taskPmApprovalCellHtml(r)}</td><td class="task-col-amanah-approval">${taskApprovalBadgeHtml(r)}</td><td class="task-col-priority">${escapeHtml(r.priority||'-')}</td><td class="task-col-path">${taskOverflowText(r.mainPath)}</td><td class="task-col-phase">${taskOverflowText(r.phase)}</td><td class="task-col-type"><span class="pill ${r.type==='Milestone'?'purple':'blue'}">${escapeHtml(r.taskType||r.type||'-')}</span></td><td class="task-col-duration">${escapeHtml(formatTaskTableDuration(r))}</td>${canViewCompletionEvidence()?`<td class="task-col-evidence">${taskEvidenceHtml(r)}</td>`:''}<td class="task-col-action" style="display:${showEscalate?'':'none'}"><button type="button" class="escalate-btn overdue-escalate-trigger" data-task-id="${escapeHtml(r.code)}">تصعيد</button></td>
     </tr>`;
   };
   // أول دفعة تظهر فورًا، والباقي يُضاف على دفعات حتى لا تتجمد الصفحة.
