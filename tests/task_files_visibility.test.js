@@ -55,3 +55,12 @@ test('team sees a project-manager approval column and filter that clients never 
   assert.match(html, /data-date-filter="pm"/);
   assert.match(html, /function isTaskPmPending\(r\)\{ return !isClientView\(\)&&taskPmCounts\(r\)\.pending>0; \}/);
 });
+
+test('Amanah approvals report is team-only and built from Amanah decisions in the selected window', () => {
+  assert.match(html, /<option value="amanahApprovals" data-team-only="1">تقرير اعتمادات الأمانة<\/option>/);
+  assert.match(html, /if\(type==='amanahApprovals'\) return buildAmanahApprovalsReportData\(\);/);
+  assert.match(html, /if\(type==='amanahApprovals'&&isClientView\(\)\) return;/);
+  assert.match(html, /o\.hidden=isClientView\(\); o\.disabled=isClientView\(\);/);
+  assert.match(html, /return \{from:addDaysToDateKey\(today,-6\),to:today,label:'آخر 7 أيام'\};/);
+  assert.match(html, /if\(!key\|\|key<win\.from\|\|key>win\.to\) return;/);
+});
