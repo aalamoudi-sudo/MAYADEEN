@@ -2555,7 +2555,7 @@ a.tf-btn{text-decoration:none}
         <div class="card">
           <div class="sec-title"><h2>إعداد التقرير</h2><span>تصدير محلي آمن</span></div>
           <div class="status-toolbar">
-            <select id="report-type" onchange="renderReportsGenerator()"><option value="phaseReport">تقرير مرحلة</option><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select><select id="report-phase" aria-label="المرحلة" onchange="renderReportsGenerator()" style="display:none"><option value="البدء">البدء</option><option value="التخطيط">التخطيط</option><option value="التنفيذ">التنفيذ</option><option value="التشغيل">التشغيل</option><option value="الإغلاق">الإغلاق</option></select>
+            <select id="report-type" onchange="renderReportsGenerator()"><option value="phaseReport">تقرير مرحلة</option><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="amanahApprovals" data-team-only="1">تقرير اعتمادات الأمانة</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select><span id="report-amanah-period" style="display:none;align-items:center;gap:6px"><select id="report-amanah-range" aria-label="فترة تقرير اعتمادات الأمانة" onchange="syncAmanahReportPeriodUI();renderReportsGenerator()"><option value="last7">آخر 7 أيام</option><option value="custom">فترة مخصصة</option></select><input type="date" id="report-amanah-from" aria-label="من تاريخ" onchange="renderReportsGenerator()" style="display:none"><input type="date" id="report-amanah-to" aria-label="إلى تاريخ" onchange="renderReportsGenerator()" style="display:none"></span><select id="report-phase" aria-label="المرحلة" onchange="renderReportsGenerator()" style="display:none"><option value="البدء">البدء</option><option value="التخطيط">التخطيط</option><option value="التنفيذ">التنفيذ</option><option value="التشغيل">التشغيل</option><option value="الإغلاق">الإغلاق</option></select>
             <button class="ops-primary-btn" onclick="renderReportsGenerator(false,true)">توليد</button>
             <button class="ops-mini-btn" onclick="downloadGeneratedReport('txt')">تصدير TXT</button>
             
@@ -3156,7 +3156,7 @@ function canViewCompletionEvidence(){ return currentUser?.can_view_completion_ev
 function canEditAmanahNote(){ return currentUser?.can_edit_amanah_note===true; }
 // يُخفى عمود المرفقات وقسم الملفات عن المستخدم إذا كان hide_task_files = TRUE في شيت المستخدمين.
 function canViewTaskFiles(){ return currentUser?.hide_task_files!==true; }
-function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); document.body.classList.toggle('is-client-view',isClientView()); if(isClientView()&&typeof taskDateFilter!=='undefined'&&taskDateFilter==='pm') taskDateFilter='all'; }
+function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); document.body.classList.toggle('is-client-view',isClientView()); document.querySelectorAll('#report-type option[data-team-only]').forEach(o=>{ o.hidden=isClientView(); o.disabled=isClientView(); }); const rt=document.getElementById('report-type'); if(rt&&rt.value==='amanahApprovals'&&isClientView()) rt.value='daily'; if(isClientView()&&typeof taskDateFilter!=='undefined'&&taskDateFilter==='pm') taskDateFilter='all'; }
 // حسابات العميل (is_client = TRUE) لا ترى إلا الملفات المعمّدة من مدير المشروع، ولا ترى عمود التعميد.
 function isClientView(){ return currentUser?.is_client===true; }
 // مدير المشروع (can_approve_internal_files = TRUE) يعمّد الملفات قبل ظهورها للعميل.
@@ -8260,6 +8260,7 @@ function buildWeeklyReportSections(type,scope){
   };
 }
 function buildReportData(type='daily'){
+  if(type==='amanahApprovals') return buildAmanahApprovalsReportData();
   const noData=!isOfficialKpiReady();
   const readiness=noData?{score:null,label:NO_KPI_DATA_TEXT,color:'#7c5cff'}:smartReadinessScore();
   const critical=buildCommandCriticalItems();
@@ -8347,6 +8348,91 @@ function buildReportData(type='daily'){
   return r;
 }
 
+// ===== تقرير اعتمادات الأمانة (للفريق فقط) =====
+// يجمع قرارات الأمانة (معتمد / غير معتمد) على ملفات المهام خلال آخر 7 أيام أو فترة مخصصة.
+function riyadhDateKeyOf(value){
+  const d=value instanceof Date?value:new Date(value);
+  if(!value||isNaN(d)) return '';
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function amanahReportDayLabel(value){
+  const d=new Date(value); if(!value||isNaN(d)) return '—';
+  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',weekday:'long',day:'numeric',month:'long'}).format(d);
+}
+function amanahReportKeyLabel(key){
+  const d=dateKeyToDate_(key); if(!d) return key||'—';
+  return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);
+}
+function syncAmanahReportPeriodUI(){
+  const custom=document.getElementById('report-amanah-range')?.value==='custom';
+  ['report-amanah-from','report-amanah-to'].forEach(id=>{ const el=document.getElementById(id); if(el) el.style.display=custom?'':'none'; });
+  if(custom){
+    const today=riyadhTodayKey();
+    const from=document.getElementById('report-amanah-from'), to=document.getElementById('report-amanah-to');
+    if(from&&!from.value) from.value=addDaysToDateKey(today,-6);
+    if(to&&!to.value) to.value=today;
+  }
+}
+function amanahReportWindow(){
+  const today=riyadhTodayKey();
+  if(document.getElementById('report-amanah-range')?.value==='custom'){
+    let from=document.getElementById('report-amanah-from')?.value||addDaysToDateKey(today,-6);
+    let to=document.getElementById('report-amanah-to')?.value||today;
+    if(from>to) [from,to]=[to,from];
+    return {from,to,label:'فترة مخصصة'};
+  }
+  return {from:addDaysToDateKey(today,-6),to:today,label:'آخر 7 أيام'};
+}
+function buildAmanahApprovalsReportData(){
+  const win=amanahReportWindow();
+  const range=win.label+' ('+amanahReportKeyLabel(win.from)+' – '+amanahReportKeyLabel(win.to)+')';
+  const decided=[]; let pending=0;
+  if(!isClientView()){
+    Object.keys(taskFilesByCode||{}).forEach(code=>{
+      const info=taskFilesByCode[code]||{};
+      if(info.status==='pending'&&(info.files||[]).length){ pending++; return; }
+      if(info.status!=='approved'&&info.status!=='rejected') return;
+      const key=riyadhDateKeyOf(info.decided_at);
+      if(!key||key<win.from||key>win.to) return;
+      const t=findTaskRecordsByCode(code)[0]||{};
+      decided.push({status:info.status,at:info.decided_at,row:{
+        'الكود':stripHoldMark(t.code||code),
+        'المهمة':stripHoldMark(t.name||'')||'—',
+        'المسار':t.mainPath||'—',
+        'الملفات':(info.files||[]).length,
+        [info.status==='approved'?'اعتمدها':'القرار من']:info.decided_by||'—',
+        'التاريخ':amanahReportDayLabel(info.decided_at)
+      }});
+    });
+  }
+  decided.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const approvedRows=decided.filter(x=>x.status==='approved').map(x=>x.row);
+  const rejectedRows=decided.filter(x=>x.status==='rejected').map(x=>x.row);
+  const meta=reportSourceMeta(range);
+  meta.source='سجل اعتمادات ملفات المهام';
+  const generatedAt=new Date();
+  const kpis=[
+    {label:'معتمدة خلال الفترة',value:approvedRows.length,color:'#10b981'},
+    {label:'غير معتمدة خلال الفترة',value:rejectedRows.length,color:'#ef4444'},
+    {label:'ما زالت بانتظار الاعتماد',value:pending,color:'#f5b800'}
+  ];
+  const noDecisions=!decided.length;
+  const sections=noDecisions?[
+    {title:'قرارات الأمانة',rows:[{'الملاحظة':'لا توجد قرارات من الأمانة خلال هذه الفترة.'}]}
+  ]:[
+    {title:'المهام المعتمدة من الأمانة',rows:approvedRows},
+    {title:'غير معتمدة',rows:rejectedRows}
+  ];
+  return {
+    type:'amanahApprovals',title:'تقرير اعتمادات الأمانة',brand:REPORT_BRAND,generatedAt,
+    generatedAtText:generatedAt.toLocaleString('ar-SA-u-ca-gregory-nu-latn',{dateStyle:'medium',timeStyle:'short'}),
+    generatedBy:meta.preparedBy,version:reportVersionTag(),meta,
+    detailRows:approvedRows,kpis,readiness:{score:null,label:'—',color:'#7c5cff'},
+    criticalItems:[],escalations:[],metrics:[],recommendations:[],
+    weekly:{range,nextRange:'—',sections},
+    sections
+  };
+}
 function buildReportText(type='daily'){
   const r=buildReportData(type);
   const lines=[
@@ -8590,10 +8676,10 @@ function generatePdfReport(type='daily'){
     ['معد التقرير',r.meta.preparedBy],['تاريخ الإصدار',r.meta.issuedAtText],
     ['مصدر البيانات',r.meta.source],['آخر مزامنة',r.meta.lastSync],
     ['نسخة البيانات',r.meta.dataVersion],['الإصدار',r.version]
-  ];
+  ].filter(x=>!(type==='amanahApprovals'&&x[0]==='الأسبوع القادم'));
   el.innerHTML='<header class="rpt-header"><div class="rpt-brand"><div class="rpt-brand-mark">M</div><div><h1>'+escapeHtml(r.brand.name)+'</h1><p>'+escapeHtml(r.brand.project)+'</p></div></div><div class="rpt-report-name">'+escapeHtml(r.title)+'</div></header>'+
     '<div class="rpt-meta-grid">'+metaRows.map(x=>'<div class="rpt-meta-cell"><span>'+escapeHtml(x[0])+'</span><b>'+escapeHtml(x[1])+'</b></div>').join('')+'</div>'+
-    '<div class="rpt-title-bar">الملخص التنفيذي</div><div class="rpt-kpi-grid">'+r.kpis.map(k=>'<div class="rpt-kpi"><b style="color:'+k.color+'">'+escapeHtml(k.value)+'</b><span>'+escapeHtml(k.label)+'</span></div>').join('')+'</div>'+
+    '<div class="rpt-title-bar">الملخص التنفيذي</div><div class="rpt-kpi-grid"'+(r.kpis.length&&r.kpis.length<6?' style="grid-template-columns:repeat('+r.kpis.length+',1fr)"':'')+'>'+r.kpis.map(k=>'<div class="rpt-kpi"><b style="color:'+k.color+'">'+escapeHtml(k.value)+'</b><span>'+escapeHtml(k.label)+'</span></div>').join('')+'</div>'+
     r.sections.map((section,i)=>section.type==='journey'?reportJourneyHtml(section,String(i+1).padStart(2,'0')):'<section class="rpt-section"><h2><span>'+String(i+1).padStart(2,'0')+'</span>'+escapeHtml(section.title)+'</h2>'+reportHtmlTable(section.rows)+'</section>').join('')+
     '<footer class="rpt-footer"><span>'+escapeHtml(r.brand.platform)+' — '+escapeHtml(r.brand.project)+'</span><span>'+escapeHtml(r.generatedAtText)+' · '+escapeHtml(r.version)+'</span></footer>';
   const appDiv=document.getElementById('app');
@@ -8693,8 +8779,11 @@ function syncWeeklyPendingSnapshot(report,force=false){
 }
 function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
   const out=document.getElementById('report-output'); if(!out) return;
-  const type=document.getElementById('report-type')?.value||'daily';
+  const typeSel=document.getElementById('report-type');
+  if(typeSel&&typeSel.value==='amanahApprovals'&&isClientView()) typeSel.value='daily';
+  const type=typeSel?.value||'daily';
   const phaseSel=document.getElementById('report-phase'); if(phaseSel) phaseSel.style.display=type==='phaseReport'?'':'none';
+  const amanahPeriod=document.getElementById('report-amanah-period'); if(amanahPeriod) amanahPeriod.style.display=type==='amanahApprovals'?'inline-flex':'none';
   if(type==='phaseReport') return renderPhaseReportPanel();
   const report=buildReportData(type);
   out.value=buildReportText(type);
@@ -8714,6 +8803,7 @@ function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
 }
 async function downloadGeneratedReport(format){
   const type=document.getElementById('report-type')?.value||'daily';
+  if(type==='amanahApprovals'&&isClientView()) return;
   if(['weekly','weeklyAchievement'].includes(type)&&weeklyPendingSnapshotPromise) await weeklyPendingSnapshotPromise;
   if(type==='phaseReport'){
     const pr=buildPhaseReport(document.getElementById('report-phase')?.value||'البدء');
