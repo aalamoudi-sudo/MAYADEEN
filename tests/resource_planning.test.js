@@ -14,7 +14,7 @@ test('the public page holds only an empty neutral container with no wording abou
 });
 
 test('the page is reachable only after the server enables it for this user', () => {
-  assert.match(html, /if\(id==='resourcePlanning'\) return resourcePlanningState\.enabled===true;/);
+  assert.match(html, /if\(id==='resourcePlanning'\|\|id==='resourcePlanning2'\) return resourcePlanningState\.enabled===true;/);
   assert.match(html, /if\(!d\|\|d\.enabled!==true\|\|!d\.html\)\{ resetResourcePlanning\(\); return; \}/);
   assert.equal((html.match(/currentUser=\{username:'',display_name:'',role:'',access_level:'none',allowed_pages:\[\]\}; resetResourcePlanning\(\);/g) || []).length, 3);
 });
@@ -27,17 +27,68 @@ test('the server reads a separate spreadsheet and returns nothing but enabled:fa
   assert.match(gs, /'task_file_download', 'rp_bootstrap'\];/);
 });
 
-test('forecast cost and margin erosion follow the agreed rules', () => {
-  const c = fnBody('rpCompute_');
-  assert.match(c, /l\.forecast = l\.done \? Math\.max\(l\.committed, l\.actual\) : Math\.max\(l\.planned, l\.committed, l\.actual\);/);
-  assert.match(c, /const erosionPts = revenue \? \(plannedMargin - forecastMargin\) \/ revenue \* 100 : 0;/);
-  assert.match(fnBody('rpEsc_'), /&amp;/);
-});
-
 test('the what-if calculator is server-rendered and computes against the current forecast without saving anything', () => {
   const w = fnBody('rpWhatIfHtml_');
   assert.match(fnBody('rpRenderHtml_'), /html \+= rpWhatIfHtml_\(d\);/);
   assert.match(w, /var nm=F\+p-c,np=\(R\+p\)\?nm\/\(R\+p\)\*100:0,gap=P-np,cp=R\?F\/R:0,mn=cp<1\?c\/\(1-cp\):0;/);
   assert.doesNotMatch(w, /postApi|fetch|localStorage/);
   assert.equal(html.includes('لو وافقنا'), false);
+});
+
+test('margin waterfall bars share one scale with the planned margin and show their share of it', () => {
+  const r = fnBody('rpRenderHtml_');
+  assert.match(r, /const wfScale = Math\.max\(Math\.abs\(d\.plannedMargin\), Math\.abs\(d\.forecastMargin\), 1\);/);
+  assert.match(r, /width:' \+ wfW\(c\.delta\) \+ '%/);
+  assert.match(r, /const p = Math\.abs\(v\) \/ d\.plannedMargin \* 100;/);
+  assert.doesNotMatch(r, /maxDelta/);
+});
+
+test('the page reads three tabs pasted as-is: settings, the client offer, and the supplier table', () => {
+  assert.match(gs, /offer: \{ name: 'العرض المالي'/);
+  assert.match(gs, /suppliers: \{ name: 'الموردين'/);
+  assert.doesNotMatch(gs, /name: 'أوامر الشراء'|name: 'الفواتير'/);
+  const t = fnBody('rpTable_');
+  assert.match(t, /for \(let i = 0; i < Math\.min\(values\.length, 15\) && hr < 0; i\+\+\)/);
+});
+
+test('supplier rows: Complete is signed, anything else with a value is unsigned, payments drop VAT unless marked X', () => {
+  const c = fnBody('rpCompute_');
+  assert.match(c, /const vatApplies = !\/\^\(x\|لا\|بدون\|0\)\$\/i\.test\(vatCell\);/);
+  assert.match(c, /const signed = contract > 0 && \/complete\|موقع\|معتمد\|done\/i\.test\(status\) && !\/غير\/\.test\(status\);/);
+  assert.match(c, /const paid = vatApplies \? paidGross \/ \(1 \+ RP_VAT_RATE\) : paidGross;/);
+});
+
+test('forecast and margin decline use the supplier budget against the contracted total', () => {
+  const c = fnBody('rpCompute_');
+  assert.match(c, /const supplierForecast = Math\.max\(budget, contracted\);/);
+  assert.match(c, /const forecast = otherCosts \+ supplierForecast;/);
+  assert.match(c, /erosionPts: revenue \? erosion \/ revenue \* 100 : 0/);
+  assert.match(c, /'عقود غير موقعة بقيمة ' \+ rpMoney_\(pendingTotal\) \+ \(erosion > 0 \? '، والتجاوز الحالي ' \+ rpMoney_\(erosion\) : ''\)/);
+});
+
+test('setup only adds missing tabs and settings', () => {
+  const s = fnBody('setupResourcePlanning');
+  assert.match(s, /const sh = ss\.getSheetByName\(tab\.name\) \|\| ss\.insertSheet\(tab\.name\);/);
+  assert.match(s, /const missing = RP_DEFAULT_SETTINGS\.filter/);
+  assert.doesNotMatch(gs, /function clearResourcePlanningDemo\(/);
+});
+
+
+test('page 2 reads the pasted scope table and splits scope, Mayadeen extras and out-of-scope items', () => {
+  assert.match(gs, /scope: \{ name: 'بنود الكراسة'/);
+  const c = fnBody('rp2Compute_');
+  assert.match(c, /rpTable_\(ss, RP_TABS\.scope, \['بند جدول الكميات', 'الملاحظات'\]\)/);
+  assert.match(c, /if \(!name\) \{ if \(started\) out = true; return; \}/);
+  assert.match(c, /const isOut = out \|\| \/غيرمذكور\/\.test\(rpNorm_\(notes\)\);/);
+  assert.match(fnBody('rp2Status_'), /if \(\/ملغ\/\.test\(s\) \|\| \/\^ملغ\/\.test\(n\)\) return \{ k: 'no', t: 'ملغي' \};/);
+});
+
+test('page 2 is delivered only inside the authorised bootstrap response', () => {
+  const b = fnBody('rpBootstrap_');
+  assert.ok(b.indexOf('if (!role) return { enabled: false };') < b.indexOf('rp2RenderHtml_'));
+  assert.match(b, /pages\.push\(\{ id: 'resourcePlanning2', label: RP2_LABEL/);
+  assert.match(html, /<section class="page" id="resourcePlanning2"><\/section>/);
+  assert.match(html, /if\(id==='resourcePlanning'\|\|id==='resourcePlanning2'\) return resourcePlanningState\.enabled===true;/);
+  assert.match(html, /if\(!p\|\|p\.id!=='resourcePlanning2'\|\|!p\.html\) return;/);
+  assert.doesNotMatch(html, /مركز داخلي|بنود الكراسة/);
 });
