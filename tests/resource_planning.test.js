@@ -92,3 +92,11 @@ test('page 2 is delivered only inside the authorised bootstrap response', () => 
   assert.match(html, /if\(!p\|\|p\.id!=='resourcePlanning2'\|\|!p\.html\) return;/);
   assert.doesNotMatch(html, /مركز داخلي|بنود الكراسة/);
 });
+
+test('page 2 tracks request source, reference and whether each extra is claimable', () => {
+  assert.match(gs, /'مصدر الطلب', 'المرجع \(إيميل \/ محضر \+ التاريخ\)', 'يُطالب به؟'\] \}/);
+  const c = fnBody('rp2Compute_');
+  assert.match(c, /source: rp2Pick_\(r, \/\^مصدرالطلب\/\), ref: rp2Pick_\(r, \/\^المرجع\/\), claim: rp2Claim_\(rp2Pick_\(r, \/\^ي\[ُ\]\?طالب\/\)\)/);
+  assert.match(c, /const noRef = function\(i\) \{ return i\.claim\.k !== 'no' && \(!i\.ref \|\| \/\^شفه\/\.test\(i\.ref\)\); \};/);
+  assert.match(fnBody('rp2RenderHtml_'), /\['cl', 'يُطالب به'\], \['talk', 'يحتاج نقاش'\], \['nr', 'بدون مرجع'\]/);
+});
