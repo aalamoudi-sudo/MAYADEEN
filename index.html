@@ -2546,6 +2546,7 @@ a.tf-btn{text-decoration:none}
       
 
       <section class="page" id="resourcePlanning"></section>
+      <section class="page" id="resourcePlanning2"></section>
 
       <!-- REPORTS GENERATOR -->
       <section class="page" id="reportsGenerator">
@@ -3124,7 +3125,7 @@ function hasFullAccessUser(user=currentUser){
   return REQUIRED_FULL_ACCESS_USERNAMES.includes(username)||String(user&&user.access_level||'').toLowerCase()==='full';
 }
 function canAccessPage(id){
-  if(id==='resourcePlanning') return resourcePlanningState.enabled===true;
+  if(id==='resourcePlanning'||id==='resourcePlanning2') return resourcePlanningState.enabled===true;
   if(id==='urgentTasksPage') return canAccessPage('overview');
   if(id==='inquiries') return false; // قسم الاستفسارات محذوف من الواجهة.
   if(id==='executiveBoard') return isExecutiveBoardAllowedUser();
@@ -3348,8 +3349,10 @@ document.addEventListener('DOMContentLoaded',function(){
 let resourcePlanningState={enabled:false,loading:null};
 function resetResourcePlanning(){
   resourcePlanningState={enabled:false,loading:null};
-  document.querySelector('.sidebar-nav .nav-item[data-page="resourcePlanning"]')?.remove();
-  const sec=document.getElementById('resourcePlanning'); if(sec){ sec.innerHTML=''; sec.classList.remove('active'); }
+  ['resourcePlanning','resourcePlanning2'].forEach(id=>{
+    document.querySelector('.sidebar-nav .nav-item[data-page="'+id+'"]')?.remove();
+    const sec=document.getElementById(id); if(sec){ sec.innerHTML=''; sec.classList.remove('active'); }
+  });
 }
 async function loadResourcePlanning(force){
   if(resourcePlanningState.loading&&!force) return resourcePlanningState.loading;
@@ -3363,19 +3366,27 @@ async function loadResourcePlanning(force){
       if(!d||d.enabled!==true||!d.html){ resetResourcePlanning(); return; }
       resourcePlanningState.enabled=true;
       const sec=document.getElementById('resourcePlanning'); if(sec) sec.innerHTML=d.html;
-      if(!document.querySelector('.sidebar-nav .nav-item[data-page="resourcePlanning"]')){
-        const anchor=document.querySelector('.sidebar-nav .nav-item[data-page="reportsGenerator"]');
-        if(anchor){
-          const btn=anchor.cloneNode(false);
-          btn.dataset.page='resourcePlanning'; btn.title=d.label||''; btn.setAttribute('aria-label',d.label||'');
-          btn.innerHTML='<span class="nav-icon" aria-hidden="true">◈</span><span class="nav-text"></span>';
-          btn.querySelector('.nav-text').textContent=d.label||'';
-          btn.style.display=''; btn.onclick=()=>showPage('resourcePlanning');
-          anchor.insertAdjacentElement('afterend',btn);
-        }
-      }
+      const addNav=(id,label,afterId)=>{
+        if(document.querySelector('.sidebar-nav .nav-item[data-page="'+id+'"]')) return;
+        const anchor=document.querySelector('.sidebar-nav .nav-item[data-page="'+afterId+'"]');
+        if(!anchor) return;
+        const btn=anchor.cloneNode(false);
+        btn.dataset.page=id; btn.title=label||''; btn.setAttribute('aria-label',label||'');
+        btn.innerHTML='<span class="nav-icon" aria-hidden="true">◈</span><span class="nav-text"></span>';
+        btn.querySelector('.nav-text').textContent=label||'';
+        btn.style.display=''; btn.classList.remove('active'); btn.onclick=()=>showPage(id);
+        anchor.insertAdjacentElement('afterend',btn);
+      };
+      addNav('resourcePlanning',d.label,'reportsGenerator');
+      let prev='resourcePlanning';
+      (Array.isArray(d.pages)?d.pages:[]).forEach(p=>{
+        if(!p||p.id!=='resourcePlanning2'||!p.html) return;
+        const s2=document.getElementById(p.id); if(s2) s2.innerHTML=p.html;
+        addNav(p.id,p.label,prev); prev=p.id;
+      });
+      const last=safeLocalGet('mayadeen.lastPage');
       if(force) showAppToast('تم التحديث.');
-      else if(safeLocalGet('mayadeen.lastPage')==='resourcePlanning'&&getActivePageId()!=='resourcePlanning') showPage('resourcePlanning');
+      else if((last==='resourcePlanning'||last==='resourcePlanning2')&&document.getElementById(last)?.innerHTML&&getActivePageId()!==last) showPage(last);
     }catch(e){ console.warn('[rp] load failed',e); if(force) showAppToast('تعذر التحديث.'); }
     finally{ resourcePlanningState.loading=null; }
   })();
