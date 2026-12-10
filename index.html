@@ -3124,9 +3124,19 @@ function hasFullAccessUser(user=currentUser){
   const username=String(user&&user.username||'').trim().toLowerCase();
   return REQUIRED_FULL_ACCESS_USERNAMES.includes(username)||String(user&&user.access_level||'').toLowerCase()==='full';
 }
+function hasFullReportsAccess(){
+  const pages=normalizePageList(currentUser.allowed_pages);
+  return hasFullAccessUser()||pages.includes('*')||pages.includes('reportsGenerator');
+}
+function syncReportTypesAccess(){
+  const full=hasFullReportsAccess(), sel=document.getElementById('report-type'); if(!sel) return;
+  sel.querySelectorAll('option').forEach(o=>{ if(o.value==='pathReport') return; const teamOnly=o.hasAttribute('data-team-only')&&isClientView(); o.hidden=!full||teamOnly; o.disabled=!full||teamOnly; });
+  if(!full) sel.value='pathReport';
+}
 function canAccessPage(id){
   if(id==='resourcePlanning'||id==='resourcePlanning2') return resourcePlanningState.enabled===true;
   if(id==='urgentTasksPage') return canAccessPage('overview');
+  if(id==='reportsGenerator') return !!currentUser.username; // تقرير المسار متاح للجميع، وباقي التقارير لمن لديه الصلاحية.
   if(id==='inquiries') return false; // قسم الاستفسارات محذوف من الواجهة.
   if(id==='executiveBoard') return isExecutiveBoardAllowedUser();
   // Shared project pages and their datasets are project-wide. Role/page checks
@@ -3160,7 +3170,7 @@ function canViewCompletionEvidence(){ return currentUser?.can_view_completion_ev
 function canEditAmanahNote(){ return currentUser?.can_edit_amanah_note===true; }
 // يُخفى عمود المرفقات وقسم الملفات عن المستخدم إذا كان hide_task_files = TRUE في شيت المستخدمين.
 function canViewTaskFiles(){ return currentUser?.hide_task_files!==true; }
-function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); document.body.classList.toggle('is-client-view',isClientView()); document.querySelectorAll('#report-type option[data-team-only]').forEach(o=>{ o.hidden=isClientView(); o.disabled=isClientView(); }); const rt=document.getElementById('report-type'); if(rt&&rt.value==='amanahApprovals'&&isClientView()) rt.value='daily'; if(isClientView()&&typeof taskDateFilter!=='undefined'&&taskDateFilter==='pm') taskDateFilter='all'; }
+function syncTaskFilesColumn(){ document.body.classList.toggle('hide-task-files',!canViewTaskFiles()); document.body.classList.toggle('is-client-view',isClientView()); document.querySelectorAll('#report-type option[data-team-only]').forEach(o=>{ o.hidden=isClientView(); o.disabled=isClientView(); }); const rt=document.getElementById('report-type'); if(rt&&rt.value==='amanahApprovals'&&isClientView()) rt.value='daily'; if(isClientView()&&typeof taskDateFilter!=='undefined'&&taskDateFilter==='pm') taskDateFilter='all'; syncReportTypesAccess(); }
 // حسابات العميل (is_client = TRUE) لا ترى إلا الملفات المعمّدة من مدير المشروع، ولا ترى عمود التعميد.
 function isClientView(){ return currentUser?.is_client===true; }
 // مدير المشروع (can_approve_internal_files = TRUE) يعمّد الملفات قبل ظهورها للعميل.
@@ -8970,6 +8980,7 @@ function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
   const out=document.getElementById('report-output'); if(!out) return;
   const typeSel=document.getElementById('report-type');
   if(typeSel&&typeSel.value==='amanahApprovals'&&isClientView()) typeSel.value='daily';
+  syncReportTypesAccess();
   const type=typeSel?.value||'daily';
   const phaseSel=document.getElementById('report-phase'); if(phaseSel) phaseSel.style.display=type==='phaseReport'?'':'none';
   const pathSel=document.getElementById('report-path'); if(pathSel) pathSel.style.display=type==='pathReport'?'':'none';
@@ -8995,6 +9006,7 @@ function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
 async function downloadGeneratedReport(format){
   const type=document.getElementById('report-type')?.value||'daily';
   if(type==='amanahApprovals'&&isClientView()) return;
+  if(type!=='pathReport'&&!hasFullReportsAccess()) return;
   if(['weekly','weeklyAchievement'].includes(type)&&weeklyPendingSnapshotPromise) await weeklyPendingSnapshotPromise;
   if(type==='phaseReport'){
     const pr=buildPhaseReport(document.getElementById('report-phase')?.value||'البدء');
