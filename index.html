@@ -2558,7 +2558,7 @@ a.tf-btn{text-decoration:none}
         <div class="card">
           <div class="sec-title"><h2>إعداد التقرير</h2><span>تصدير محلي آمن</span></div>
           <div class="status-toolbar">
-            <select id="report-type" onchange="renderReportsGenerator()"><option value="phaseReport">تقرير مرحلة</option><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="amanahApprovals" data-team-only="1">تقرير اعتمادات الأمانة</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select><span id="report-amanah-period" style="display:none;align-items:center;gap:6px"><select id="report-amanah-range" aria-label="فترة تقرير اعتمادات الأمانة" onchange="syncAmanahReportPeriodUI();renderReportsGenerator()"><option value="last7">آخر 7 أيام</option><option value="custom">فترة مخصصة</option></select><input type="date" id="report-amanah-from" aria-label="من تاريخ" onchange="renderReportsGenerator()" style="display:none"><input type="date" id="report-amanah-to" aria-label="إلى تاريخ" onchange="renderReportsGenerator()" style="display:none"></span><select id="report-phase" aria-label="المرحلة" onchange="renderReportsGenerator()" style="display:none"><option value="البدء">البدء</option><option value="التخطيط">التخطيط</option><option value="التنفيذ">التنفيذ</option><option value="التشغيل">التشغيل</option><option value="الإغلاق">الإغلاق</option></select>
+            <select id="report-type" onchange="renderReportsGenerator()"><option value="phaseReport">تقرير مرحلة</option><option value="pathReport">تقرير مسار</option><option value="pmoDaily">التقرير اليومي لـ PMO</option><option value="tomorrowTasks">تقرير مهام الغد</option><option value="overdueTasks">تقرير المهام المتأخرة</option><option value="criticalPath">تقرير المسار الحرج</option><option value="decisionsApprovals">تقرير القرارات والاعتمادات</option><option value="amanahApprovals" data-team-only="1">تقرير اعتمادات الأمانة</option><option value="risks">تقرير المخاطر</option><option value="escalations">تقرير التصعيدات</option><option value="weeklyAchievement">تقرير الإنجاز الأسبوعي</option><option value="deliverablesEvidence">تقرير المخرجات والأدلة</option><option value="baselineChanges">تقرير تغييرات Baseline</option><option value="daily">تقرير يومي عام</option><option value="weekly">التقرير الأسبوعي لـ PMO</option><option value="executive">تقرير تنفيذي عام</option></select><span id="report-amanah-period" style="display:none;align-items:center;gap:6px"><select id="report-amanah-range" aria-label="فترة تقرير اعتمادات الأمانة" onchange="syncAmanahReportPeriodUI();renderReportsGenerator()"><option value="last7">آخر 7 أيام</option><option value="custom">فترة مخصصة</option></select><input type="date" id="report-amanah-from" aria-label="من تاريخ" onchange="renderReportsGenerator()" style="display:none"><input type="date" id="report-amanah-to" aria-label="إلى تاريخ" onchange="renderReportsGenerator()" style="display:none"></span><select id="report-path" aria-label="المسار" onchange="renderReportsGenerator()" style="display:none"><option value="__all">كل المسارات</option><option value="الضيافة">الضيافة</option><option value="التشغيل">التشغيل</option><option value="تجربة الضيوف">تجربة الضيوف</option><option value="المحتوى">المحتوى</option><option value="اللوجستيات والنقل">اللوجستيات والنقل</option><option value="التنفيذ">التنفيذ</option><option value="التصميم">التصميم</option><option value="البروتوكول والحشود">البروتوكول والحشود</option></select><select id="report-phase" aria-label="المرحلة" onchange="renderReportsGenerator()" style="display:none"><option value="البدء">البدء</option><option value="التخطيط">التخطيط</option><option value="التنفيذ">التنفيذ</option><option value="التشغيل">التشغيل</option><option value="الإغلاق">الإغلاق</option></select>
             <button class="ops-primary-btn" onclick="renderReportsGenerator(false,true)">توليد</button>
             <button class="ops-mini-btn" onclick="downloadGeneratedReport('txt')">تصدير TXT</button>
             
@@ -3674,13 +3674,14 @@ function normalizeRiskGovernanceRows(data){
     const discovered=isoDate(valueOf(raw,['discovered','discovered_at','created_at','created','date','risk_date','تاريخ الاكتشاف','تاريخ التسجيل','التاريخ']));
     const updated=isoDate(valueOf(raw,['updated','updated_at','last_update','modified_at','تاريخ التحديث','آخر تحديث']))||discovered;
     const owner=String(valueOf(raw,['owner','responsible','risk_owner','المسؤول','مالك الخطر'])||'غير محدد').trim();
+    const path=String(valueOf(raw,['path','main_path','المسار','المسار الرسمي','المسار الرئيسي'])||'').trim();
     const treatment=String(valueOf(raw,['treatment','mitigation','response_plan','خطة المعالجة','الإجراء'])||'').trim();
     const treatmentPct=Number(valueOf(raw,['treatment_pct','progress','completion_percent','نسبة الإنجاز']))||0;
     const affectsOpening=String(valueOf(raw,['affects_opening','opening_impact','يؤثر على الافتتاح'])||'').trim().toUpperCase()==='TRUE';
     const source=String(valueOf(raw,['source','_source','مصدر'])||raw._source||'').trim().toLowerCase();
     if(!name) return null;
     if(source && source!=='google_sheets' && source!=='google sheet' && source!=='googlesheets') return null;
-    return {id,name,desc,cat,prob:Math.max(0,Math.min(5,probNum)),impact:Math.max(0,Math.min(5,impactNum)),sev,severityColor:severityColor(sev),owner,discovered,updated,status,affectsOpening,treatment,treatmentPct,_source:'google_sheets'};
+    return {id,name,desc,cat,prob:Math.max(0,Math.min(5,probNum)),impact:Math.max(0,Math.min(5,impactNum)),sev,severityColor:severityColor(sev),owner,path,discovered,updated,status,affectsOpening,treatment,treatmentPct,_source:'google_sheets'};
   }).filter(Boolean).filter(r=>!isTestOrSyntheticRecord_(r));
 }
 
@@ -8720,6 +8721,142 @@ function generatePhaseReportPdf(pr){
   const img=el.querySelector('img'); const go=()=>setTimeout(()=>{ window.print(); },120);
   if(img&&!img.complete){ img.onload=go; img.onerror=go; setTimeout(()=>{ if(!img.complete) go(); },2500); } else go();
 }
+/* ══ تقرير مسار ══ */
+const PATH_REPORT_ALL='__all';
+function pathReportWindow(){ return amanahReportWindow(); }
+function pathReportMode(list,pick){ const m=new Map(); list.forEach(t=>{ const v=String(pick(t)||'').trim(); if(v) m.set(v,(m.get(v)||0)+1); }); let best='',n=0; m.forEach((c,k)=>{ if(c>n){ best=k; n=c; } }); return best; }
+function pathReportOwner(t){ return String(t.owner||t.executionOwner||'').trim()||'—'; }
+function buildPathReport(path,win){
+  win=win||pathReportWindow();
+  const today=riyadhTodayKey(), week=addDaysToDateKey(today,7);
+  const list=(tasks||[]).filter(t=>officialPathValue(t.mainPath)===path);
+  const counts={done:0,progress:0,late:0,notStarted:0,hold:0};
+  const items=list.map(t=>{ const key=phaseReportStatusKey(t); counts[key]++; return {task:t,key}; });
+  const total=list.length, eligible=total-counts.hold;
+  const completion=eligible?Math.round(counts.done/eligible*100):0;
+  const dueByToday=items.filter(x=>x.key!=='hold'&&(()=>{ const k=reportDateKey(x.task.end); return k&&k<=today; })()).length;
+  const planned=eligible?Math.round(dueByToday/eligible*100):0;
+  const critical=items.filter(x=>x.key!=='done'&&isWbsCriticalTask(x.task)).length;
+  const late=items.filter(x=>x.key==='late').map(x=>x.task).sort((a,b)=>(getTaskDelayDays(b)||0)-(getTaskDelayDays(a)||0));
+  const upcoming=items.filter(x=>['progress','notStarted'].includes(x.key)).map(x=>x.task)
+    .filter(t=>{ const k=reportDateKey(t.end); return k&&k>=today&&k<=week; })
+    .sort((a,b)=>String(reportDateKey(a.end)).localeCompare(String(reportDateKey(b.end))));
+  const approvals=[];
+  list.forEach(t=>{
+    const info=taskFilesFor(t.code)||{};
+    if(info.status==='pending'&&(info.files||[]).length) approvals.push({task:t,by:'الأمانة',files:(info.files||[]).length,team:false});
+    if(!isClientView()){ const c=taskPmCounts(t); if(c.pending) approvals.push({task:t,by:'مدير المشروع',files:c.pending,team:true}); }
+  });
+  const risks=(riskGovernanceRegister||[]).filter(r=>!['مغلق','مغلقة'].includes(String(r.status||'').trim())&&officialPathValue(r.path||r.cat)===path)
+    .sort((a,b)=>(b.prob*b.impact)-(a.prob*a.impact));
+  const done=items.filter(x=>x.key==='done').map(x=>x.task)
+    .filter(t=>{ const k=reportTaskCompletionDate(t); return k&&k>=win.from&&k<=win.to; })
+    .sort((a,b)=>String(reportTaskCompletionDate(b)).localeCompare(String(reportTaskCompletionDate(a))));
+  const lateShare=total?counts.late/total:0;
+  const state=!total?{label:'لا توجد مهام',cls:'ns'}:counts.late===0?{label:'على المسار',cls:'ok'}:lateShare>0.2?{label:'حرج',cls:'dg'}:{label:'يحتاج متابعة',cls:'wt'};
+  const now=new Date(), pad=n=>String(n).padStart(2,'0');
+  const idx=Math.max(0,OFFICIAL_PATHS.indexOf(path))+1;
+  return {path,items,counts,total,completion,planned,critical,late,upcoming,approvals,risks,done,state,win,
+    owner:pathReportMode(list,t=>t.executionOwner)||'—',
+    period:win.label+' ('+amanahReportKeyLabel(win.from)+' – '+amanahReportKeyLabel(win.to)+')',
+    reportId:`RPT-TR${pad(idx)}-${pad(now.getMonth()+1)}${pad(now.getDate())}`,
+    issuedAt:`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} · ${phaseReportTime(now)}`,
+    lastSync:typeof lastUpdateTime!=='undefined'&&lastUpdateTime?phaseReportTime(lastUpdateTime):'—'};
+}
+function selectedPathReports(){
+  const v=document.getElementById('report-path')?.value||PATH_REPORT_ALL, win=pathReportWindow();
+  return (v===PATH_REPORT_ALL?OFFICIAL_PATHS:[v]).map(p=>buildPathReport(p,win));
+}
+function pathReportSections(pr){
+  const code=t=>stripHoldMark(t.code)||'—', name=t=>stripHoldMark(t.name)||'—';
+  return [
+    {title:'المهام المتأخرة',rows:pr.late.map(t=>({'الكود':code(t),'المهمة':name(t),'المسؤول':pathReportOwner(t),'الاستحقاق':phaseReportDate(t.end),'التأخير':(getTaskDelayDays(t)||0)+' يوم'}))},
+    {title:'مستحقة خلال 7 أيام',rows:pr.upcoming.map(t=>({'الكود':code(t),'المهمة':name(t),'المسؤول':pathReportOwner(t),'الاستحقاق':phaseReportDate(t.end),'الحالة':taskStatusDisplayLabel(classifyStatus(t))}))},
+    {title:'بانتظار الاعتماد',rows:pr.approvals.map(a=>({'الكود':code(a.task),'المهمة':name(a.task),'بانتظار':a.by,'عدد الملفات':a.files,_team:a.team}))},
+    {title:'المخاطر المرتبطة',rows:pr.risks.map(r=>({'الخطر':r.name,'المستوى':r.sev,'المسؤول':r.owner,'الإجراء':r.treatment||'—'}))},
+    {title:'أبرز ما أُنجز في الفترة',rows:pr.done.map(t=>({'الكود':code(t),'المهمة':name(t),'المسؤول':pathReportOwner(t),'تاريخ الإكمال':phaseReportDate(reportTaskCompletionDate(t))}))}
+  ];
+}
+function pathReportText(list){
+  const out=[];
+  list.forEach(pr=>{
+    const c=pr.counts;
+    out.push(`تقرير مسار ${pr.path} — مشروع حدائق الملك عبدالله`,`رقم التقرير: ${pr.reportId} · الفترة: ${pr.period}`,`مسؤول المسار: ${pr.owner} · حالة المسار: ${pr.state.label}`,
+      `المهام: ${pr.total} · مكتملة: ${c.done} · قيد التنفيذ: ${c.progress} · متأخرة: ${c.late} · حرجة: ${pr.critical}`,`الإنجاز الفعلي ${pr.completion}% مقابل المخطط ${pr.planned}%`,'');
+    pathReportSections(pr).forEach(s=>{ out.push('■ '+s.title); if(!s.rows.length) out.push('لا يوجد'); s.rows.forEach(r=>out.push(Object.keys(r).filter(k=>k!=='_team').map(k=>r[k]).join(' | '))); out.push(''); });
+    out.push('────────','');
+  });
+  return out.join('\n');
+}
+function pathReportCsv(list){
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[['المسار','القسم','الكود / الخطر','المهمة / المستوى','تفاصيل 1','تفاصيل 2','تفاصيل 3'].map(q).join(',')];
+  list.forEach(pr=>pathReportSections(pr).forEach(s=>s.rows.forEach(r=>{ const v=Object.keys(r).filter(k=>k!=='_team').map(k=>r[k]); lines.push([pr.path,s.title,...v].map(q).join(',')); })));
+  return '﻿'+lines.join('\r\n');
+}
+function renderPathReportPanel(){
+  const list=selectedPathReports();
+  const out=document.getElementById('report-output'); if(out) out.value=pathReportText(list);
+  const sum=k=>list.reduce((a,p)=>a+(typeof k==='function'?k(p):p.counts[k]),0);
+  const total=sum(p=>p.total), done=sum('done'), elig=sum(p=>p.total-p.counts.hold);
+  const k=document.getElementById('report-kpis');
+  if(k){
+    const tiles=[
+      {label:list.length>1?'مهام كل المسارات':`مهام مسار ${list[0].path}`,val:total,color:'#7c5cff'},
+      {label:'نسبة الإنجاز',val:(elig?Math.round(done/elig*100):0)+'%',color:'#10e87a'},
+      {label:'متأخرة',val:sum('late'),color:'#ff5b6e'},
+      {label:'بانتظار الاعتماد',val:sum(p=>p.approvals.length),color:'#f5b800'}
+    ];
+    k.innerHTML=tiles.map(x=>'<div class="dec-kpi" style="--dk-color:'+x.color+'"><div class="dk-val">'+escapeHtml(x.val)+'</div><div class="dk-label">'+escapeHtml(x.label)+'</div></div>').join('');
+  }
+  const st=document.getElementById('report-submitStatus'); if(st) st.textContent='للتصدير بالتصميم الكامل اختاري «تصدير PDF».';
+}
+function pathReportHtml(pr,first){
+  const c=pr.counts, e=escapeHtml;
+  const kp=(label,val,color,valColor)=>`<div class="phr-kp" style="--c:${color}"><span>${e(label)}</span><b${valColor?` style="color:${valColor}"`:''}>${e(val)}</b></div>`;
+  const table=(s,n)=>{
+    const rows=s.rows; const keys=rows.length?Object.keys(rows[0]).filter(k=>k!=='_team'):[];
+    const body=rows.length?rows.map(r=>'<tr>'+keys.map((k,i)=>`<td${i===0&&k==='الكود'?' class="phr-cd"':''}${k==='التأخير'?' style="color:#BE2A40;font-weight:700"':''}>${e(r[k])}${i===1&&r._team?' <span class="phr-pl wt">للفريق فقط</span>':''}</td>`).join('')+'</tr>').join('')
+      :`<tr><td class="phr-muted" style="text-align:center;padding:10px">لا يوجد</td></tr>`;
+    return `<div class="phr-card ptr-sec"><div class="phr-ch"><b><span class="ptr-n">${n}</span>${e(s.title)}</b><span>${rows.length}</span></div><table class="phr-tbl">${keys.length?'<thead><tr>'+keys.map(k=>'<th>'+e(k)+'</th>').join('')+'</tr></thead>':''}<tbody>${body}</tbody></table></div>`;
+  };
+  return `<div class="phr"${first?'':' style="break-before:page;margin-top:0"'}>
+<div class="phr-bar"><div class="phr-brand"><img src="/assets/mayadeen-logo-20261124.png" alt="Mayadeen"><div class="phr-bt"><b>PROJECT COMMAND CENTER</b><span>MAYADEEN EVENTS</span></div></div>
+<div class="phr-meta">رقم التقرير <b>${e(pr.reportId)}</b><br>تاريخ الإصدار <b>${e(pr.issuedAt)}</b><br>مصدر البيانات <b>WBS · آخر مزامنة ${e(pr.lastSync)}</b></div></div>
+<div class="phr-in">
+<div class="phr-ttl"><div><div class="phr-eb">تقرير مسار · مشروع حدائق الملك عبدالله</div><h1>مسار ${e(pr.path)}</h1><p>الفترة: ${e(pr.period)} · مسؤول المسار: ${e(pr.owner)}</p></div><span class="phr-state ${pr.state.cls}"><i></i>${e(pr.state.label)}</span></div>
+<div class="phr-card ptr-sec"><div class="phr-ch"><b><span class="ptr-n">1</span>الملخص</b><span>${pr.total} مهمة</span></div>
+<div class="phr-kpis">${kp('المهام',pr.total,'#5B55C7')}${kp('مكتملة',c.done,'#11795A','#11795A')}${kp('قيد التنفيذ',c.progress,'#1D61D1')}${kp('متأخرة',c.late,'#BE2A40',c.late?'#BE2A40':'')}${kp('حرجة',pr.critical,'#8F5D07')}</div>
+<div class="ptr-prog"><div class="ptr-pl"><span>الإنجاز الفعلي <b>${pr.completion}%</b></span><span>المخطط حتى اليوم <b>${pr.planned}%</b></span></div>
+<div class="ptr-bar"><i class="pl" style="width:${pr.planned}%"></i><i class="ac" style="width:${pr.completion}%"></i></div></div></div>
+${pathReportSections(pr).map((s,i)=>table(s,i+2)).join('')}
+</div></div>`;
+}
+const PATH_REPORT_PRINT_CSS=`
+@media print{
+  .ptr-sec{break-inside:auto}
+  .ptr-n{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#EEEDFE;color:#3C3489;font-size:7.5pt;margin-inline-end:6px}
+  .ptr-prog{margin-top:2px}
+  .ptr-pl{display:flex;justify-content:space-between;font-size:8pt;color:#65627E;margin-bottom:4px}
+  .ptr-pl b{color:#16123A}
+  .ptr-bar{position:relative;height:9px;border-radius:5px;background:#F0EFF7;overflow:hidden}
+  .ptr-bar i{position:absolute;top:0;bottom:0;right:0;border-radius:5px}
+  .ptr-bar .pl{background:#CECBF6}.ptr-bar .ac{background:#5B55C7}
+}`;
+function generatePathReportPdf(list){
+  const el=document.getElementById('report-print-view'); if(!el||!list.length) return;
+  el.innerHTML=list.map((pr,i)=>pathReportHtml(pr,i===0)).join('');
+  let style=document.getElementById('phase-report-print-style');
+  if(!style){ style=document.createElement('style'); style.id='phase-report-print-style'; document.head.appendChild(style); }
+  style.textContent=PHASE_REPORT_PRINT_CSS+PATH_REPORT_PRINT_CSS;
+  const appDiv=document.getElementById('app'); const prevDisplay=appDiv?appDiv.style.display:'';
+  const prevTitle=document.title; document.title=list.length>1?`تقرير المسارات - ${list[0].reportId}`:`تقرير مسار ${list[0].path} - ${list[0].reportId}`;
+  function restore(){ if(appDiv) appDiv.style.display=prevDisplay||'flex'; document.title=prevTitle; style.textContent=''; el.innerHTML=''; window.removeEventListener('afterprint',restore); }
+  window.addEventListener('afterprint',restore);
+  if(appDiv) appDiv.style.display='none';
+  const img=el.querySelector('img'); const go=()=>setTimeout(()=>{ window.print(); },120);
+  if(img&&!img.complete){ img.onload=go; img.onerror=go; setTimeout(()=>{ if(!img.complete) go(); },2500); } else go();
+}
 function generatePdfReport(type='daily'){
   const r=buildReportData(type);
   const el=document.getElementById('report-print-view'); if(!el) return;
@@ -8835,8 +8972,10 @@ function renderReportsGenerator(skipSnapshotSync=false,forceSnapshotSync=false){
   if(typeSel&&typeSel.value==='amanahApprovals'&&isClientView()) typeSel.value='daily';
   const type=typeSel?.value||'daily';
   const phaseSel=document.getElementById('report-phase'); if(phaseSel) phaseSel.style.display=type==='phaseReport'?'':'none';
-  const amanahPeriod=document.getElementById('report-amanah-period'); if(amanahPeriod) amanahPeriod.style.display=type==='amanahApprovals'?'inline-flex':'none';
+  const pathSel=document.getElementById('report-path'); if(pathSel) pathSel.style.display=type==='pathReport'?'':'none';
+  const amanahPeriod=document.getElementById('report-amanah-period'); if(amanahPeriod) amanahPeriod.style.display=(type==='amanahApprovals'||type==='pathReport')?'inline-flex':'none';
   if(type==='phaseReport') return renderPhaseReportPanel();
+  if(type==='pathReport') return renderPathReportPanel();
   const report=buildReportData(type);
   out.value=buildReportText(type);
   const k=document.getElementById('report-kpis');
@@ -8863,6 +9002,13 @@ async function downloadGeneratedReport(format){
     if(format==='csv') return downloadTextFile(`mayadeen-phase-${pr.phaseIndex}.csv`,phaseReportCsv(pr),'text/csv;charset=utf-8');
     if(format==='ppt-outline'){ const st=document.getElementById('report-submitStatus'); if(st) st.textContent='تقرير المرحلة متاح بصيغة PDF وCSV فقط.'; return; }
     return downloadTextFile(`mayadeen-phase-${pr.phaseIndex}.txt`,phaseReportText(pr));
+  }
+  if(type==='pathReport'){
+    const list=selectedPathReports();
+    if(format==='pdf') return generatePathReportPdf(list);
+    if(format==='csv') return downloadTextFile('mayadeen-path-report.csv',pathReportCsv(list),'text/csv;charset=utf-8');
+    if(format==='ppt-outline'){ const st=document.getElementById('report-submitStatus'); if(st) st.textContent='تقرير المسار متاح بصيغة PDF وCSV فقط.'; return; }
+    return downloadTextFile('mayadeen-path-report.txt',pathReportText(list));
   }
   const r=buildReportData(type);
   if(format==='pdf')return generatePdfReport(type);
