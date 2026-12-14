@@ -1,0 +1,39 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const test = require('node:test');
+
+const gs = fs.readFileSync(new URL('../apps-script/current-apps-script.gs', `file://${__filename}`), 'utf8');
+const fnBody = name => { const a = gs.indexOf('function ' + name + '('); return gs.slice(a, gs.indexOf('\nfunction ', a + 10)); };
+
+test('only an Amanah approval queues the email, and it is sent after the lock is released', () => {
+  const d = fnBody('decideTaskFiles_');
+  assert.match(d, /if \(decision === 'approved'\) \{\n\s+mailJob = \{/);
+  assert.match(d, /lock\.releaseLock\(\);\n\s+if \(mailJob\) sendAmanahApprovalEmails_\(mailJob\);/);
+});
+
+test('one email goes to the approver with the notify list in CC', () => {
+  assert.match(gs, /'can_approve_internal_files',\n\s+'notify_amanah_approvals'\n\s+\];/);
+  assert.match(fnBody('amanahNotifyRecipients_'), /parseBool_\(u\.notify_amanah_approvals\)/);
+  const s = fnBody('sendAmanahApprovalEmails_');
+  assert.match(s, /const to = approver \? \[approver\] : cc\.map/);
+  assert.match(s, /if \(!testTo && ccList\.length\) opts\.cc = ccList\.join\(','\);/);
+  assert.equal((s.match(/MailApp\.sendEmail\(/g) || []).length, 1);
+});
+
+test('test mode sends to one address only and a failed email never breaks the approval', () => {
+  const s = fnBody('sendAmanahApprovalEmails_');
+  assert.match(s, /const finalTo = testTo \? \[testTo\] : to;/);
+  assert.match(s, /\(testTo \? '\[تجربة\] ' : ''\)/);
+  assert.match(s, /\} catch \(err\) \{\n\s+Logger\.log\('\[amanah_mail\] failed: ' \+ err\);/);
+});
+
+test('the email uses the formal template with the Mayadeen logo, reference number and Gregorian date only', () => {
+  const h = fnBody('amanahMailHtml_');
+  assert.match(h, /<img src="' \+ e\(logo\) \+ '" alt="ميادين"/);
+  assert.match(h, /الرقم المرجعي: ' \+ e\(amanahMailRef_\(job\.code\)\)/);
+  assert.match(h, /سعادة الأستاذ\/ /);
+  assert.doesNotMatch(gs, /islamic-umalqura|amanahMailHijri_/);
+  assert.match(gs, /شركة ميادين لتنظيم وتشغيل الفعاليات<\/span>/);
+  assert.doesNotMatch(h, /لأي استفسار/);
+});
+
