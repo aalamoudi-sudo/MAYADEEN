@@ -309,9 +309,9 @@ function buildDashboardHomeData_(session, options) {
     urgent_tasks: projectVisibleRows_(bundle.urgent_tasks),
     decision_log: projectVisibleRows_(bundle.decision_log),
     risk_governance: projectVisibleRows_(bundle.risk_governance),
-    task_files: bundle.task_files || {},
+    task_files: taskFilesSummaryForSession_(bundle.task_files || {}, session),
     // أكواد المهام التي يملك هذا المستخدم صلاحية رفع الملفات عليها ('*' = الكل).
-    task_upload_codes: taskUploadCodesForSession_(session, rows)
+    task_upload_codes: canViewTaskFiles_(session) ? taskUploadCodesForSession_(session, rows) : []
   };
   response.sync_meta = Object.assign({}, bundle.diagnostics, {
     sync_version: Utilities.getUuid(), sync_started_at: startedAt.toISOString(),
@@ -677,7 +677,7 @@ function saveWeeklyPendingSnapshot_(payload) {
 const DASHBOARD_READ_ONLY_ACTIONS = ['auth_login', 'auth_session', 'data_sync', 'dashboard_home', 'dashboard_section',
   'get_event_sites', 'get_content_matrix', 'get_content_item_details', 'get_guest_journeys', 'get_guest_journey_details',
   'get_assets_gifts', 'get_asset_gift_details', 'supervisor_draft_preview', 'task_assignment_preview', 'code_migration_report',
-  'weekly_pending_snapshot', 'slack_test', 'task_file_download'];
+  'weekly_pending_snapshot', 'slack_test', 'task_file_download', 'rp_bootstrap'];
 
 function doPost(e) {
   const output = doPostRouter_(e);
@@ -918,6 +918,12 @@ function doPostRouter_(e) {
     }
     if (payload.action === 'task_file_download') {
       return json_({ ok: true, data: downloadTaskFile_(payload, session) });
+    }
+    if (payload.action === 'rp_bootstrap') {
+      return json_({ ok: true, data: rpBootstrap_(session) });
+    }
+    if (payload.action === 'task_file_pm_decision') {
+      return json_({ ok: true, message: 'تم حفظ تعميد مدير المشروع.', data: decideTaskFilePm_(payload, session) });
     }
     if (payload.action === 'task_file_decision') {
       return json_({ ok: true, message: 'تم حفظ قرار الاعتماد.', data: decideTaskFiles_(payload, session) });
@@ -1761,7 +1767,11 @@ function getUserAccessHeaders_() {
     'created_at',
     'updated_at',
     'can_edit_amanah_note',
-    'can_approve_task_files'
+    'can_approve_task_files',
+    'hide_task_files',
+    'is_client',
+    'can_approve_internal_files',
+    'notify_amanah_approvals'
   ];
 }
 
@@ -1793,6 +1803,10 @@ function ensureUserAccessSheet_(readContext, spreadsheet) {
       'TRUE',
       now,
       now,
+      'FALSE',
+      'FALSE',
+      'FALSE',
+      'FALSE',
       'FALSE',
       'FALSE'
     ]);
@@ -1909,6 +1923,9 @@ function safeUser_(user) {
     can_view_completion_evidence: parseBool_(user.can_view_completion_evidence),
     can_edit_amanah_note: parseBool_(user.can_edit_amanah_note),
     can_approve_task_files: parseBool_(user.can_approve_task_files),
+    hide_task_files: parseBool_(user.hide_task_files),
+    is_client: parseBool_(user.is_client),
+    can_approve_internal_files: parseBool_(user.can_approve_internal_files),
     must_change_password: parseBool_(user.must_change_password)
   };
 }
@@ -2584,7 +2601,7 @@ const TASK_FILE_ALLOWED_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'doc'
 const TASK_FILE_STATUS = { pending: 'pending', approved: 'approved', rejected: 'rejected' };
 
 function getTaskFileHeaders_() {
-  return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at', 'link_url'];
+  return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at', 'link_url', 'pm_status', 'pm_decided_by', 'pm_decided_by_username', 'pm_decided_at'];
 }
 function getTaskFileApprovalHeaders_() {
   return ['task_code', 'status', 'reason', 'decided_by', 'decided_by_username', 'decided_at', 'updated_at'];
@@ -2610,6 +2627,96 @@ function taskUploadCodesForSession_(session, rows) {
 
 function canApproveTaskFiles_(session) {
   return !!(session && session.can_approve_task_files === true);
+}
+
+// hide_task_files = TRUE في شيت المستخدمين يخفي ملفات المهام عن هذا المستخدم مؤقتًا
+// (لا تُرسل له ولا يستطيع فتحها). الملفات نفسها تبقى محفوظة، وإزالة القيمة تعيدها فورًا.
+function canViewTaskFiles_(session) {
+  return !(session && session.hide_task_files === true);
+}
+
+function requireTaskFilesVisible_(session) {
+  if (!canViewTaskFiles_(session)) throw new Error('Forbidden: ملفات المهام غير متاحة لهذا الحساب حاليًا.');
+}
+
+// ===== تعميد مدير المشروع للملفات =====
+// كل ملف يرفعه الفريق يبدأ pm_status = pending ولا يظهر لحسابات العميل (is_client = TRUE)
+// إلا بعد أن يعمّده من يحمل can_approve_internal_files = TRUE (مدير المشروع).
+// الملفات القديمة بدون pm_status: تُعامل كمعمّدة إذا كانت المهمة معتمدة من الأمانة، وإلا بانتظار التعميد.
+function isClientSession_(session) {
+  return !!(session && session.is_client === true);
+}
+
+function canApproveInternalFiles_(session) {
+  return !!(session && session.can_approve_internal_files === true);
+}
+
+function effectivePmStatus_(file, taskApprovalStatus) {
+  const st = String((file && file.pm_status) || '').trim();
+  if (st === TASK_FILE_STATUS.approved || st === TASK_FILE_STATUS.rejected || st === TASK_FILE_STATUS.pending) return st;
+  return taskApprovalStatus === TASK_FILE_STATUS.approved ? TASK_FILE_STATUS.approved : TASK_FILE_STATUS.pending;
+}
+
+function pmFieldsForUpload_(session) {
+  if (!canApproveInternalFiles_(session)) return { pm_status: TASK_FILE_STATUS.pending, pm_decided_by: '', pm_decided_by_username: '', pm_decided_at: '' };
+  return { pm_status: TASK_FILE_STATUS.approved, pm_decided_by: session.display_name || session.username, pm_decided_by_username: session.username, pm_decided_at: new Date() };
+}
+
+// ما يراه كل مستخدم من ملخص ملفات مهمة واحدة.
+function taskFileSummaryItemForSession_(item, session) {
+  if (!item || !canViewTaskFiles_(session)) return null;
+  if (!isClientSession_(session)) return item;
+  const files = (item.files || []).filter(function(f) { return f.pm_status === TASK_FILE_STATUS.approved; }).map(function(f) {
+    return { link_url: f.link_url, file_id: f.file_id, file_name: f.file_name, mime_type: f.mime_type, size_bytes: f.size_bytes, uploaded_by: f.uploaded_by, uploaded_at: f.uploaded_at };
+  });
+  let status = item.status;
+  if (!files.length && status === TASK_FILE_STATUS.pending) status = '';
+  if (!files.length && !status) return null;
+  return { status: status, files: files, reason: item.reason, decided_by: item.decided_by, decided_at: item.decided_at };
+}
+
+function taskFilesSummaryForSession_(summary, session) {
+  if (!canViewTaskFiles_(session)) return {};
+  if (!isClientSession_(session)) return summary || {};
+  const out = {};
+  Object.keys(summary || {}).forEach(function(code) {
+    const item = taskFileSummaryItemForSession_(summary[code], session);
+    if (item) out[code] = item;
+  });
+  return out;
+}
+
+function decideTaskFilePm_(payload, session) {
+  if (!canApproveInternalFiles_(session)) throw new Error('Forbidden: تعميد الملفات متاح لمدير المشروع فقط.');
+  const decision = String(payload.decision || '').trim();
+  if ([TASK_FILE_STATUS.approved, TASK_FILE_STATUS.rejected].indexOf(decision) === -1) throw new Error('قرار غير معروف.');
+  const fileId = String(payload.file_id || '').trim();
+  if (!fileId) throw new Error('معرّف الملف مطلوب.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
+    const file = readSheetObjects_(filesSheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
+    if (!file) throw new Error('الملف غير موجود.');
+    const code = taskCodeKey_(file.task_code);
+    const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
+    const approval = taskApprovalRecord_(code, readSheetObjects_(approvalsSheet).rows);
+    const current = effectivePmStatus_(file, approval ? approval.status : '');
+    // التعميد نهائي: بعد ظهور الملف للعميل لا يمكن سحبه من هنا.
+    if (current === TASK_FILE_STATUS.approved) throw new Error('الملف معمّد مسبقًا؛ التعميد نهائي.');
+    const now = new Date();
+    const updated = Object.assign({}, file, { pm_status: decision, pm_decided_by: session.display_name || session.username, pm_decided_by_username: session.username, pm_decided_at: now });
+    writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), updated, file._row);
+    // بعد التعميد يصير للأمانة ملف جديد تراجعه؛ نرجع حالة اعتمادها إلى «بانتظار الاعتماد».
+    if (decision === TASK_FILE_STATUS.approved && (!approval || (approval.status !== TASK_FILE_STATUS.pending && approval.status !== TASK_FILE_STATUS.approved))) {
+      setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
+    }
+    appendAuditLog_({ action: 'task_file_pm_decision', operation: decision === TASK_FILE_STATUS.approved ? 'تعميد ملف مهمة من مدير المشروع' : 'رفض ملف مهمة من مدير المشروع', updated_by: updated.pm_decided_by, record: code, reference: file.file_name, previous_value: current, new_value: decision, status: 'success' }, ss);
+    return { task_code: code, summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[code] || null, session) };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function taskCodeKey_(code) { return String(code || '').replace(/\*/g, '').trim(); }
@@ -2691,6 +2798,7 @@ function setTaskApprovalStatus_(sheet, code, status, reason, session, existing) 
 }
 
 function uploadTaskFile_(payload, session) {
+  requireTaskFilesVisible_(session);
   const found = findWbsTaskByCode_(payload.task_code);
   requireRecordPathAccess_(session, found.task, found.context);
   const fileName = String(payload.file_name || '').replace(/[\\\/:*?"<>|\u0000-\u001F]/g, ' ').trim().slice(0, 180);
@@ -2721,10 +2829,11 @@ function uploadTaskFile_(payload, session) {
       uploaded_by: session.display_name || session.username, uploaded_by_username: session.username,
       uploaded_at: now, is_deleted: false, deleted_by: '', deleted_at: ''
     };
+    Object.assign(record, pmFieldsForUpload_(session));
     writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), record);
-    if (!approval || approval.status !== TASK_FILE_STATUS.pending) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
+    if (record.pm_status === TASK_FILE_STATUS.approved && (!approval || approval.status !== TASK_FILE_STATUS.pending)) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
     appendAuditLog_({ action: 'task_file_upload', operation: 'رفع ملف مهمة', updated_by: record.uploaded_by, record: code, new_value: fileName, status: 'success' }, ss);
-    return { task_code: code, file: publicTaskFile_(record), summary: buildTaskFilesSummary_(ss)[code] || null };
+    return { task_code: code, file: publicTaskFile_(record), summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[code] || null, session) };
   } finally {
     lock.releaseLock();
   }
@@ -2734,6 +2843,7 @@ function uploadTaskFile_(payload, session) {
 const TASK_FILE_LINK_RE = /^https:\/\/(drive|docs)\.google\.com\/[^\s<>"']+$/i;
 
 function addTaskFileLink_(payload, session) {
+  requireTaskFilesVisible_(session);
   const found = findWbsTaskByCode_(payload.task_code);
   requireRecordPathAccess_(session, found.task, found.context);
   const url = String(payload.url || '').trim();
@@ -2757,16 +2867,18 @@ function addTaskFileLink_(payload, session) {
       uploaded_by: session.display_name || session.username, uploaded_by_username: session.username,
       uploaded_at: new Date(), is_deleted: false, deleted_by: '', deleted_at: '', link_url: url
     };
+    Object.assign(record, pmFieldsForUpload_(session));
     writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), record);
-    if (!approval || approval.status !== TASK_FILE_STATUS.pending) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
+    if (record.pm_status === TASK_FILE_STATUS.approved && (!approval || approval.status !== TASK_FILE_STATUS.pending)) setTaskApprovalStatus_(approvalsSheet, code, TASK_FILE_STATUS.pending, '', null, approval);
     appendAuditLog_({ action: 'task_file_link_add', operation: 'إضافة رابط Drive لمهمة', updated_by: record.uploaded_by, record: code, new_value: title + ' — ' + url, status: 'success' }, ss);
-    return { task_code: code, summary: buildTaskFilesSummary_(ss)[code] || null };
+    return { task_code: code, summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[code] || null, session) };
   } finally {
     lock.releaseLock();
   }
 }
 
 function deleteTaskFile_(payload, session) {
+  requireTaskFilesVisible_(session);
   const fileId = String(payload.file_id || '').trim();
   if (!fileId) throw new Error('معرّف الملف مطلوب.');
   const lock = LockService.getScriptLock();
@@ -2785,7 +2897,7 @@ function deleteTaskFile_(payload, session) {
     writeSheetObjectRow_(filesSheet, sheetHeaders_(filesSheet), updated, file._row);
     if (file.drive_file_id) { try { DriveApp.getFileById(file.drive_file_id).setTrashed(true); } catch (err) { Logger.log('[task_files] trash failed: ' + err); } }
     appendAuditLog_({ action: 'task_file_delete', operation: 'حذف ملف مهمة', updated_by: updated.deleted_by, record: file.task_code, previous_value: file.file_name, status: 'success' }, ss);
-    return { task_code: taskCodeKey_(file.task_code), summary: buildTaskFilesSummary_(ss)[taskCodeKey_(file.task_code)] || null };
+    return { task_code: taskCodeKey_(file.task_code), summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[taskCodeKey_(file.task_code)] || null, session) };
   } finally {
     lock.releaseLock();
   }
@@ -2794,12 +2906,18 @@ function deleteTaskFile_(payload, session) {
 function downloadTaskFile_(payload, session) {
   if (!session || !session.username) throw new Error('Unauthorized');
   requirePageAccess_(session, 'tasks');
+  requireTaskFilesVisible_(session);
   const fileId = String(payload.file_id || '').trim();
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = ss.getSheetByName(TASK_FILES_SHEET);
   if (!sheet) throw new Error('الملف غير موجود.');
   const file = readSheetObjects_(sheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
   if (!file) throw new Error('الملف غير موجود.');
+  if (isClientSession_(session)) {
+    const apSheet = ss.getSheetByName(TASK_FILE_APPROVALS_SHEET);
+    const ap = apSheet ? taskApprovalRecord_(file.task_code, readSheetObjects_(apSheet).rows) : null;
+    if (effectivePmStatus_(file, ap ? ap.status : '') !== TASK_FILE_STATUS.approved) throw new Error('الملف غير موجود.');
+  }
   if (!file.drive_file_id) throw new Error('هذا رابط Drive؛ افتحه من زر «فتح الرابط».');
   const blob = DriveApp.getFileById(file.drive_file_id).getBlob();
   appendAuditLog_({ action: 'task_file_download', operation: 'فتح/تحميل ملف مهمة', updated_by: session.display_name || session.username, record: file.task_code, reference: file.file_name, status: 'success' }, ss);
@@ -2808,35 +2926,44 @@ function downloadTaskFile_(payload, session) {
 
 function decideTaskFiles_(payload, session) {
   if (!canApproveTaskFiles_(session)) throw new Error('Forbidden: اعتماد الملفات متاح لأصحاب صلاحية الاعتماد فقط.');
+  requireTaskFilesVisible_(session);
   const decision = String(payload.decision || '').trim();
   // الاعتماد نهائي؛ لا يوجد قرار لإلغائه أو تحويله إلى «غير معتمد».
   if (['approved', 'rejected'].indexOf(decision) === -1) throw new Error('قرار غير معروف.');
   const reason = String(payload.reason || '').replace(/\r\n?/g, '\n').trim().slice(0, 1000).replace(/^([=+\-@])/, "'$1");
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  let mailJob = null;
   try {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const code = taskCodeKey_(payload.task_code);
-    findWbsTaskByCode_(code);
+    const wbsTask = findWbsTaskByCode_(code).task;
     const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
     const files = activeTaskFiles_(code, readSheetObjects_(filesSheet).rows);
     const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
     const approval = taskApprovalRecord_(code, readSheetObjects_(approvalsSheet).rows);
     const current = approval ? approval.status : '';
-    if (!files.length) throw new Error('لا توجد ملفات مرفوعة لهذه المهمة.');
+    const reviewable = isClientSession_(session) ? files.filter(function(f) { return effectivePmStatus_(f, current) === TASK_FILE_STATUS.approved; }) : files;
+    if (!reviewable.length) throw new Error('لا توجد ملفات مرفوعة لهذه المهمة.');
     if (current === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ الاعتماد نهائي ولا يمكن تغييره.');
     const nextStatus = decision;
     setTaskApprovalStatus_(approvalsSheet, code, nextStatus, reason, session, approval);
+    if (decision === 'approved') {
+      mailJob = { ss: ss, code: code, taskName: String(getField_(wbsTask, WBS_FIELD_ALIASES.taskName) || ''), path: String(getField_(wbsTask, WBS_FIELD_ALIASES.mainPath) || ''),
+        approverName: session.display_name || session.username, approverEmail: amanahApproverEmail_(ss, session), at: new Date() };
+    }
     appendAuditLog_({ action: 'task_file_decision', operation: decision === 'approved' ? 'اعتماد ملفات مهمة' : 'عدم اعتماد ملفات مهمة', updated_by: session.display_name || session.username, record: code, previous_value: current, new_value: nextStatus, notes: reason, status: 'success' }, ss);
-    return { task_code: code, summary: buildTaskFilesSummary_(ss)[code] || null };
+    return { task_code: code, summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[code] || null, session) };
   } finally {
     lock.releaseLock();
+    if (mailJob) sendAmanahApprovalEmails_(mailJob);
   }
 }
 
 function publicTaskFile_(r) {
   const at = r.uploaded_at instanceof Date ? r.uploaded_at.toISOString() : String(r.uploaded_at || '');
-  return { link_url: String(r.link_url || ''), file_id: String(r.file_id || ''), file_name: String(r.file_name || ''), mime_type: r.mime_type, size_bytes: Number(r.size_bytes) || 0, uploaded_by: r.uploaded_by, uploaded_at: at };
+  const pmAt = r.pm_decided_at instanceof Date ? r.pm_decided_at.toISOString() : String(r.pm_decided_at || '');
+  return { link_url: String(r.link_url || ''), file_id: String(r.file_id || ''), file_name: String(r.file_name || ''), mime_type: r.mime_type, size_bytes: Number(r.size_bytes) || 0, uploaded_by: r.uploaded_by, uploaded_at: at, pm_status: String(r.pm_status || ''), pm_decided_by: String(r.pm_decided_by || ''), pm_decided_at: pmAt };
 }
 
 // ملخص لكل مهمة: الحالة وآخر قرار وقائمة الملفات (بدون محتوى الملفات).
@@ -2865,6 +2992,7 @@ function buildTaskFilesSummary_(ss) {
     const item = summary[code];
     if (!item.files.length && item.status === TASK_FILE_STATUS.pending) item.status = '';
     if (item.files.length && !item.status) item.status = TASK_FILE_STATUS.pending;
+    item.files.forEach(function(f) { f.pm_status = effectivePmStatus_(f, item.status); });
   });
   return summary;
 }
@@ -4100,6 +4228,611 @@ function isWorkday_() {
 function daysBetween_(from, to) {
   const ms = 24 * 60 * 60 * 1000;
   return Math.floor((to.getTime() - from.getTime()) / ms);
+}
+
+// ===== مركز التخطيط الداخلي (resourcePlanning) =====
+// صفحة مالية داخلية تُبنى بالكامل هنا في السيرفر ولا تُرسل إلا لمن اسمه في تبويب «صلاحيات الدخول»
+// داخل شيت مالي منفصل. رقم الشيت يُحفظ في Script Properties باسم RP_SPREADSHEET_ID (لا يُكتب في الكود).
+// index.html لا يحتوي إلا حاوية فارغة؛ لذلك لا يظهر في الكود العام أي نص يدل على محتوى الصفحة.
+//
+// الشيت فيه 4 تبويبات، والبيانات تُنسخ فيها كما هي من ملفاتها الأصلية:
+//   صلاحيات الدخول: من يرى الصفحة
+//   الإعدادات: قيمة العقد مع العميل، التكلفة المخططة الكلية، ميزانية الموردين، حد انخفاض الهامش
+//   العرض المالي: بنود العرض المرسل للعميل وأسعارها (الإيراد)
+//   الموردين: جدول التوريد كما هو (التكلفة الفعلية): العقد بدون VAT، حالة الاعتماد، الدفعات
+const RP_SPREADSHEET_PROPERTY = 'RP_SPREADSHEET_ID';
+const RP_TABS = {
+  access: { name: 'صلاحيات الدخول', headers: ['اسم المستخدم', 'الدور', 'ملاحظات'] },
+  settings: { name: 'الإعدادات', headers: ['الإعداد', 'القيمة'] },
+  offer: { name: 'العرض المالي', headers: ['#', 'البند', 'سعر الوحدة', 'الكمية', 'الأيام', 'الإجمالي', 'القسم'] },
+  suppliers: { name: 'الموردين', headers: ['#', 'التصنيف', 'البند', 'المورد', 'الاعتماد', 'ملاحظات', 'قيمة التعاقد بدون VAT', 'VAT', 'الدفعة المقدمة', 'الدفعة الثانية', 'الدفعة الثالثة'] },
+  scope: { name: 'بنود الكراسة', headers: ['#', 'بند جدول الكميات', 'الكمية / اليوم', 'تفاصيل البند (نطاق العمل بالكراسة)', 'الاضافي', 'الاجمالي', 'المتبقي من البند', 'الملاحظات', 'قيمة الإضافي', 'مصدر الطلب', 'المرجع (إيميل / محضر + التاريخ)', 'يُطالب به؟'] }
+};
+const RP_DEFAULT_SETTINGS = [['اسم المشروع', 'حدائق الملك عبدالله'], ['قيمة العقد مع العميل', ''], ['التكلفة المخططة الكلية', ''],
+  ['ميزانية الموردين', ''], ['حد انخفاض الهامش %', 3], ['الأرقام', 'قبل الضريبة']];
+const RP_VAT_RATE = 0.15;
+
+function rpSpreadsheet_() {
+  const id = String(PropertiesService.getScriptProperties().getProperty(RP_SPREADSHEET_PROPERTY) || '').trim();
+  if (!id) return null;
+  try { return SpreadsheetApp.openById(id); } catch (err) { Logger.log('[rp] cannot open sheet: ' + err); return null; }
+}
+
+function rpNorm_(v) { return String(v == null ? '' : v).replace(/[\sـ]+/g, '').replace(/[ٌ]/g, '').toLowerCase(); }
+
+// يقرأ التبويب حتى لو لُصق الجدول مع صفوف عنوان فوقه: يبحث في أول 15 صفًا عن صف العناوين.
+function rpTable_(ss, tab, mustHave) {
+  const sh = ss.getSheetByName(tab.name);
+  if (!sh || sh.getLastRow() < 1) return [];
+  const values = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
+  const want = mustHave.map(rpNorm_);
+  let hr = -1;
+  for (let i = 0; i < Math.min(values.length, 15) && hr < 0; i++) {
+    const cells = values[i].map(rpNorm_);
+    if (want.every(function(w) { return cells.indexOf(w) !== -1; })) hr = i;
+  }
+  if (hr < 0) return [];
+  const headers = values[hr].map(rpNorm_);
+  return values.slice(hr + 1).map(function(row) {
+    const o = { _cells: {} };
+    headers.forEach(function(h, i) { if (h && !(h in o._cells)) o._cells[h] = row[i]; });
+    o.get = function(name) { return o._cells[rpNorm_(name)]; };
+    o.find = function(re) { return Object.keys(o._cells).filter(function(k) { return re.test(k); }).map(function(k) { return o._cells[k]; }); };
+    return o;
+  });
+}
+
+function rpNum_(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : 0;
+  const n = Number(String(v == null ? '' : v).replace(/[٠-٩]/g, function(d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[,\s،]|ريال|sar/gi, ''));
+  return isFinite(n) ? n : 0;
+}
+
+function rpAccessRole_(ss, session) {
+  if (!ss || !session || !session.username) return '';
+  const me = String(session.username).trim().toLowerCase();
+  const hit = rpTable_(ss, RP_TABS.access, ['اسم المستخدم']).filter(function(r) { return String(r.get('اسم المستخدم') || '').trim().toLowerCase() === me; })[0];
+  return hit ? (String(hit.get('الدور') || '').trim() || 'مصرّح') : '';
+}
+
+function rpCompute_(ss) {
+  const settings = {};
+  rpTable_(ss, RP_TABS.settings, ['الإعداد', 'القيمة']).forEach(function(r) { settings[String(r.get('الإعداد') || '').trim()] = r.get('القيمة'); });
+  const threshold = rpNum_(settings['حد انخفاض الهامش %'] != null ? settings['حد انخفاض الهامش %'] : settings['حد تآكل الهامش %']) || 3;
+  const contractSetting = rpNum_(settings['قيمة العقد مع العميل']);
+  const plannedSetting = rpNum_(settings['التكلفة المخططة الكلية']);
+  const supplierBudget = rpNum_(settings['ميزانية الموردين']);
+
+  // العرض المالي: كل صف فيه بند وإجمالي هو إيراد.
+  const offer = rpTable_(ss, RP_TABS.offer, ['البند', 'الإجمالي']).map(function(r) {
+    const name = String(r.get('البند') || '').trim();
+    let total = rpNum_(r.get('الإجمالي'));
+    if (!total) total = rpNum_(r.get('سعر الوحدة')) * (rpNum_(r.get('الكمية')) || 1) * (rpNum_(r.get('الأيام')) || 1);
+    return { no: String(r.get('#') || '').trim(), name: name, total: total, section: String(r.get('القسم') || '').trim() };
+  }).filter(function(o) { return o.name && o.total; });
+  const offerTotal = offer.reduce(function(a, o) { return a + o.total; }, 0);
+
+  // الموردين: جدول التوريد كما هو.
+  const lines = rpTable_(ss, RP_TABS.suppliers, ['البند', 'المورد']).map(function(r) {
+    const name = String(r.get('البند') || '').trim();
+    if (!name) return null;
+    const contract = rpNum_(r.get('قيمة التعاقد بدون VAT'));
+    const vatCell = String(r.get('VAT') == null ? '' : r.get('VAT')).trim();
+    const vatApplies = !/^(x|لا|بدون|0)$/i.test(vatCell);
+    const status = String(r.get('الاعتماد') || '').trim();
+    const signed = contract > 0 && /complete|موقع|معتمد|done/i.test(status) && !/غير/.test(status);
+    const paidGross = r.find(/^الدفعة/).reduce(function(a, v) { return a + rpNum_(v); }, 0);
+    const paid = vatApplies ? paidGross / (1 + RP_VAT_RATE) : paidGross;
+    return { no: String(r.get('#') || '').trim(), category: String(r.get('التصنيف') || '').trim() || 'غير مصنّف', name: name,
+      supplier: String(r.get('المورد') || '').trim(), note: String(r.get('ملاحظات') || '').trim(),
+      committed: contract, pending: contract > 0 && !signed ? contract : 0, actual: paid, hasContract: contract > 0 };
+  }).filter(Boolean);
+  const sum = function(arr, f) { return arr.reduce(function(a, x) { return a + (x[f] || 0); }, 0); };
+  const contracted = sum(lines, 'committed'), pendingTotal = sum(lines, 'pending'), paidTotal = sum(lines, 'actual');
+
+  const revenue = contractSetting || offerTotal;
+  const budget = supplierBudget || contracted;
+  const planned = plannedSetting || budget;
+  const otherCosts = Math.max(0, planned - budget);
+  // تكلفة الموردين المتوقعة = الأكبر من ميزانيتهم والمتعاقد عليه (موقع وغير موقع).
+  const supplierForecast = Math.max(budget, contracted);
+  const forecast = otherCosts + supplierForecast;
+  const plannedMargin = revenue - planned, forecastMargin = revenue - forecast;
+  const erosion = plannedMargin - forecastMargin;
+
+  const cats = {}, catOrder = [];
+  lines.forEach(function(l) {
+    if (!cats[l.category]) { cats[l.category] = { name: l.category, lines: [] }; catOrder.push(l.category); }
+    cats[l.category].lines.push(l);
+  });
+  const categories = catOrder.map(function(n) {
+    const c = cats[n];
+    ['committed', 'pending', 'actual'].forEach(function(f) { c[f] = sum(c.lines, f); });
+    return c;
+  }).sort(function(a, b) { return b.committed - a.committed; });
+
+  const alerts = [];
+  const pendingList = lines.filter(function(l) { return l.pending; });
+  if (pendingTotal > 0) alerts.push({ level: erosion > 0 ? 'r' : 'y',
+    text: 'عقود غير موقعة بقيمة ' + rpMoney_(pendingTotal) + (erosion > 0 ? '، والتجاوز الحالي ' + rpMoney_(erosion) : ''),
+    sub: (erosion > 0 ? 'التفاوض عليها قبل التوقيع ممكن يقلل التجاوز · ' : '') + pendingList.map(function(l) { return l.name + (l.supplier ? ' (' + l.supplier + ')' : '') + ' ' + rpMoney_(l.pending); }).slice(0, 6).join('، ') });
+  if (supplierBudget && contracted > supplierBudget) alerts.push({ level: 'r', text: 'تكلفة الموردين تجاوزت ميزانيتها بـ ' + rpMoney_(contracted - supplierBudget), sub: 'المتعاقد عليه ' + rpMoney_(contracted) + ' مقابل ميزانية ' + rpMoney_(supplierBudget) });
+  const noContract = lines.filter(function(l) { return !l.hasContract; });
+  if (noContract.length) alerts.push({ level: 'y', text: noContract.length + ' بنود بدون مورد أو قيمة تعاقد حتى الآن', sub: 'تكلفتها غير محسوبة بعد، فالتكلفة المتوقعة قد تزيد · ' + noContract.map(function(l) { return l.name; }).slice(0, 6).join('، ') });
+  if (contractSetting && offerTotal && Math.abs(contractSetting - offerTotal) > 1) alerts.push({ level: 'y', text: 'مجموع «العرض المالي» (' + rpMoney_(offerTotal) + ') لا يطابق قيمة العقد في «الإعدادات» (' + rpMoney_(contractSetting) + ')', sub: 'الصفحة تعتمد الرقم اللي في «الإعدادات»' });
+  if (!supplierBudget) alerts.push({ level: 'y', text: 'ميزانية الموردين غير معبأة في «الإعدادات»', sub: 'بدونها ما نقدر نعرف هل المتعاقد عليه تجاوز المخطط' });
+  if (!plannedSetting) alerts.push({ level: 'y', text: 'التكلفة المخططة الكلية غير معبأة في «الإعدادات»', sub: 'الهامش محسوب على تكلفة الموردين فقط' });
+  if (!revenue) alerts.push({ level: 'y', text: 'قيمة العقد مع العميل غير معبأة', sub: 'عبّيها في «الإعدادات» أو الصقي بنود «العرض المالي»' });
+
+  return { project: String(settings['اسم المشروع'] || ''), vatNote: String(settings['الأرقام'] || ''), threshold: threshold,
+    revenue: revenue, planned: planned, forecast: forecast, plannedMargin: plannedMargin, forecastMargin: forecastMargin,
+    erosion: erosion, erosionPts: revenue ? erosion / revenue * 100 : 0, categories: categories, alerts: alerts,
+    lineCount: lines.length, offer: offer, offerTotal: offerTotal, supplierBudget: budget, linesForecast: contracted,
+    pendingTotal: pendingTotal, paidTotal: paidTotal, otherCosts: otherCosts };
+}
+
+function rpEsc_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+function rpMoney_(n) {
+  const a = Math.abs(n), s = n < 0 ? '− ' : '';
+  if (a >= 1e6) return s + (a / 1e6).toFixed(2) + ' م';
+  if (a >= 1e3) return s + Math.round(a / 1e3) + ' ألف';
+  return s + Math.round(a);
+}
+function rpPct_(n, d) { return d ? (n / d * 100).toFixed(1) + '%' : '—'; }
+
+function rpRenderHtml_(d, role) {
+  const e = rpEsc_, m = rpMoney_;
+  const now = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy/MM/dd HH:mm');
+  const bad = d.erosionPts > d.threshold;
+  // كل أشرطة «وين راح الهامش؟» على مقياس واحد: الهامش المخطط = 100%.
+  const wfScale = Math.max(Math.abs(d.plannedMargin), Math.abs(d.forecastMargin), 1);
+  const wfW = function(v) { const w = Math.abs(v) / wfScale * 100; return Math.min(100, Math.max(w > 0 ? 0.8 : 0, Math.round(w * 10) / 10)); };
+  const wfPct = function(v) {
+    if (!(d.plannedMargin > 0)) return '';
+    const p = Math.abs(v) / d.plannedMargin * 100;
+    return ' (' + (p < 1 ? p.toFixed(1) : Math.round(p)) + '%)';
+  };
+  const movers = Math.round(d.erosion) !== 0 ? [{ name: d.erosion > 0 ? 'تجاوز ميزانية الموردين' : 'وفر في ميزانية الموردين', delta: d.erosion }] : [];
+  const css = '<style>' +
+    '#resourcePlanning .rp{direction:rtl;color:#e6e4f5;font-size:13px}' +
+    '#resourcePlanning .rp-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap}' +
+    '#resourcePlanning .rp-hd h1{margin:0 0 4px;font-size:24px}' +
+    '#resourcePlanning .rp-mu{color:#8f8cb0;font-size:12px}' +
+    '#resourcePlanning .rp-btn{border:1px solid rgba(167,139,250,.4);background:rgba(124,92,255,.14);color:#e4dcff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}' +
+    '#resourcePlanning .rp-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}' +
+    '#resourcePlanning .rp-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 16px}' +
+    '#resourcePlanning .rp-kp b{display:block;font-size:26px;font-weight:800;margin:4px 0}' +
+    '#resourcePlanning .rp-sec{margin-bottom:16px}' +
+    '#resourcePlanning .rp-st{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}' +
+    '#resourcePlanning .rp-st h2{margin:0;font-size:15px}' +
+    '#resourcePlanning .rp-wf{display:grid;grid-template-columns:minmax(140px,220px) minmax(0,1fr) 150px;gap:8px 14px;align-items:center}' +
+    '#resourcePlanning .rp-bar{height:14px;border-radius:5px}' +
+    '#resourcePlanning .rp-n{font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '#resourcePlanning .rp-row{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 110px 110px 110px 96px;gap:8px;align-items:center;padding:9px 10px}' +
+    '#resourcePlanning .rp-th{color:#8f8cb0;font-size:11.5px;border-bottom:1px solid rgba(167,139,250,.22)}' +
+    '#resourcePlanning details{border-bottom:1px solid rgba(255,255,255,.06)}' +
+    '#resourcePlanning summary{list-style:none;cursor:pointer;border-radius:10px}' +
+    '#resourcePlanning summary::-webkit-details-marker{display:none}' +
+    '#resourcePlanning summary:hover{background:rgba(124,92,255,.08)}' +
+    '#resourcePlanning summary .rp-cat::before{content:"‹ ";color:#8f8cb0}' +
+    '#resourcePlanning details[open] summary .rp-cat::before{content:"⌄ "}' +
+    '#resourcePlanning .rp-lines .rp-row{font-size:12px;color:#c9c6e6;padding-right:28px}' +
+    '#resourcePlanning .rp-pr{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden;max-width:220px}' +
+    '#resourcePlanning .rp-pr i{display:block;height:100%}' +
+    '#resourcePlanning .rp-b{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid}' +
+    '#resourcePlanning .rp-b.g{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.35)}' +
+    '#resourcePlanning .rp-b.y{background:rgba(234,179,8,.14);color:#fde68a;border-color:rgba(234,179,8,.35)}' +
+    '#resourcePlanning .rp-b.r{background:rgba(239,68,68,.14);color:#fca5a5;border-color:rgba(239,68,68,.35)}' +
+    '#resourcePlanning .rp-al{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.06)}' +
+    '#resourcePlanning .rp-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 auto}' +
+    '#resourcePlanning .rp-wi-in{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:12px;margin-bottom:12px}' +
+    '#resourcePlanning .rp-wi-in label{display:flex;flex-direction:column;gap:6px;color:#8f8cb0;font-size:12px}' +
+    '#resourcePlanning .rp-wi-in input{direction:ltr;text-align:right;height:38px;border-radius:10px;border:1px solid rgba(167,139,250,.3);background:rgba(255,255,255,.05);color:#f1efff;padding:0 12px;font:inherit;font-size:14px}' +
+    '#resourcePlanning .rp-wi-out{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}' +
+    '#resourcePlanning .rp-wi-out>div{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px 12px}' +
+    '#resourcePlanning .rp-wi-out b{display:block;font-size:18px;font-weight:800;margin:3px 0}' +
+    '#resourcePlanning .rp-wi-st{margin-top:10px;padding:9px 12px;border-radius:10px;font-weight:700}' +
+    '#resourcePlanning .rp-wi-st.ok{background:rgba(34,197,94,.12);color:#86efac}#resourcePlanning .rp-wi-st.bad{background:rgba(239,68,68,.12);color:#fca5a5}' +
+    '@media(max-width:1100px){#resourcePlanning .rp-wi-out{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '@media(max-width:1100px){#resourcePlanning .rp-kp{grid-template-columns:repeat(2,minmax(0,1fr))}#resourcePlanning .rp-tbl{overflow-x:auto}#resourcePlanning .rp-tbl>div{min-width:860px}}' +
+    ':root[data-theme="light"] #resourcePlanning .rp{color:#160F40}:root[data-theme="light"] #resourcePlanning .rp-card{background:#fff;border-color:#e6e2f5}' +
+    '</style>';
+  const kpi = function(label, value, color, sub, border) { return '<div class="rp-card"' + (border ? ' style="border-color:' + border + '"' : '') + '><span class="rp-mu">' + e(label) + '</span><b style="color:' + color + '">' + e(value) + '</b><span class="rp-mu">' + e(sub) + '</span></div>'; };
+  let html = css + '<div class="rp">' +
+    '<div class="rp-hd"><div><h1>مركز التخطيط الداخلي</h1><div class="rp-mu">' + e(d.project) + (d.vatNote ? ' · الأرقام ' + e(d.vatNote) : '') + ' · ' + d.offer.length + ' بند في العرض · ' + d.lineCount + ' بند موردين</div></div>' +
+    '<div style="display:flex;gap:10px;align-items:center"><span class="rp-mu">آخر تحديث: ' + e(now) + ' · دخولك: ' + e(role) + '</span><button type="button" class="rp-btn" onclick="loadResourcePlanning(true)">تحديث</button></div></div>';
+  if (!d.revenue && !d.lineCount) {
+    return html + '<div class="rp-card">ما فيه بيانات بعد. عبّي تبويب «' + e(RP_TABS.settings.name) + '» والصقي «' + e(RP_TABS.offer.name) + '» و«' + e(RP_TABS.suppliers.name) + '» في الشيت.</div></div>';
+  }
+  html += '<div class="rp-kp">' +
+    kpi('قيمة العقد', m(d.revenue), '#c4b5fd', 'ريال') +
+    kpi('الهامش المخطط', m(d.plannedMargin), '#93c5fd', rpPct_(d.plannedMargin, d.revenue) + ' من العقد') +
+    kpi('الهامش المتوقع', m(d.forecastMargin), bad ? '#fde68a' : '#86efac', rpPct_(d.forecastMargin, d.revenue) + ' من العقد') +
+    kpi('انخفاض الهامش', d.erosion > 0 ? m(-d.erosion) : (d.erosion < 0 ? '+ ' + m(-d.erosion) : '0'), bad ? '#fca5a5' : '#86efac',
+      d.erosionPts.toFixed(1) + ' نقطة · ' + (bad ? 'فوق' : 'ضمن') + ' حد ' + d.threshold + '%', bad ? 'rgba(239,68,68,.5)' : '') +
+    '</div>';
+  html += '<div class="rp-kp">' +
+    kpi('ميزانية الموردين', m(d.supplierBudget), '#93c5fd', 'المخطط في العرض المالي') +
+    kpi('المتعاقد عليه', m(d.linesForecast), d.linesForecast > d.supplierBudget ? '#fca5a5' : '#86efac', rpPct_(d.linesForecast, d.supplierBudget) + ' من الميزانية') +
+    kpi('عقود غير موقعة', m(d.pendingTotal), d.pendingTotal ? '#fde68a' : '#8f8cb0', 'ضمن المتعاقد عليه') +
+    kpi('المدفوع', m(d.paidTotal), '#c4b5fd', rpPct_(d.paidTotal, d.linesForecast) + ' من المتعاقد عليه · بدون ضريبة') +
+    '</div>';
+  html += '<div class="rp-card rp-sec"><div class="rp-st"><h2>وين راح الهامش؟</h2><span class="rp-mu">من ' + e(m(d.plannedMargin)) + ' المخطط إلى ' + e(m(d.forecastMargin)) + ' المتوقع</span></div><div class="rp-wf">' +
+    '<span class="rp-mu">الهامش المخطط</span><div class="rp-bar" style="background:#3b82f6;width:' + wfW(d.plannedMargin) + '%"></div><span class="rp-n" style="color:#93c5fd">' + e(m(d.plannedMargin)) + '</span>' +
+    (movers.length ? movers.map(function(c) {
+      return '<span>' + e(c.name) + '</span><div><div class="rp-bar" style="width:' + wfW(c.delta) + '%;background:' + (c.delta > 0 ? '#ef4444' : '#22c55e') + '"></div></div><span class="rp-n" style="color:' + (c.delta > 0 ? '#fca5a5' : '#86efac') + '">' + e((c.delta > 0 ? m(-c.delta) : '+ ' + m(-c.delta)) + wfPct(c.delta)) + '</span>';
+    }).join('') : '<span class="rp-mu" style="grid-column:1/-1">لا يوجد انحراف عن المخطط حتى الآن.</span>') +
+    '<span class="rp-mu">الهامش المتوقع</span><div class="rp-bar" style="background:' + (d.forecastMargin < 0 ? '#ef4444' : '#eab308') + ';width:' + wfW(d.forecastMargin) + '%"></div><span class="rp-n" style="color:#fde68a">' + e(m(d.forecastMargin)) + '</span>' +
+    '</div></div>';
+  html += rpWhatIfHtml_(d);
+  const pst = function(x) { if (!x.committed) return ['', 'بدون مورد']; if (x.pending) return ['y', 'غير موقع']; return ['g', 'متعاقد']; };
+  const gray = ' style="color:#8f8cb0;border-color:rgba(143,140,176,.35)"';
+  const pbar = function(x) { const p = x.committed > 0 ? Math.round(x.actual / x.committed * 100) : 0; return '<div class="rp-pr" title="المدفوع ' + p + '% من المتعاقد عليه"><i style="width:' + Math.min(p, 100) + '%;background:#7c5cff"></i></div>'; };
+  const money = function(v) { return '<span class="rp-n">' + e(v ? m(v) : '—') + '</span>'; };
+  const cells = function(x) { return money(x.committed - x.pending) + money(x.pending) + money(x.actual) + money(Math.max(0, x.committed - x.actual)); };
+  html += '<div class="rp-card rp-sec"><div class="rp-st"><h2>الموردين حسب التصنيف</h2><span class="rp-mu">اضغط على التصنيف لعرض بنوده · الشريط = نسبة المدفوع من المتعاقد عليه</span></div><div class="rp-tbl"><div>' +
+    '<div class="rp-row rp-th"><span>التصنيف</span><span>موقع</span><span>غير موقع</span><span>المدفوع</span><span>الباقي للدفع</span><span>البنود</span><span>الحالة</span></div>' +
+    d.categories.map(function(c) {
+      const s = pst(c);
+      return '<details><summary class="rp-row"><span><span class="rp-cat">' + e(c.name) + '</span>' + pbar(c) + '</span>' + cells(c) + '<span class="rp-n">' + c.lines.length + '</span><span><span class="rp-b ' + s[0] + '"' + (s[0] ? '' : gray) + '>' + s[1] + '</span></span></summary>' +
+        '<div class="rp-lines">' + c.lines.map(function(l) {
+          const ls = pst(l);
+          return '<div class="rp-row"><span>' + (l.no ? e(l.no) + ' · ' : '') + e(l.name) + (l.supplier ? ' <span class="rp-mu">(' + e(l.supplier) + ')</span>' : '') + pbar(l) + '</span>' + cells(l) + '<span></span><span><span class="rp-b ' + ls[0] + '"' + (ls[0] ? '' : gray) + '>' + ls[1] + '</span></span></div>';
+        }).join('') + '</div></details>';
+    }).join('') + '</div></div></div>';
+  if (d.offer.length) {
+    const top = d.offer.slice().sort(function(a, b) { return b.total - a.total; });
+    const offerRow = function(o) { return '<div class="rp-row" style="grid-template-columns:minmax(0,1fr) 140px 120px"><span>' + (o.no ? e(o.no) + ' · ' : '') + e(o.name) + '</span><span class="rp-n">' + e(m(o.total)) + '</span><span class="rp-n rp-mu">' + rpPct_(o.total, d.offerTotal) + '</span></div>'; };
+    html += '<div class="rp-card rp-sec"><div class="rp-st"><h2>العرض المالي للعميل</h2><span class="rp-mu">' + d.offer.length + ' بند · المجموع ' + e(m(d.offerTotal)) + ' · مرتبة من الأعلى</span></div>' +
+      '<div class="rp-row rp-th" style="grid-template-columns:minmax(0,1fr) 140px 120px"><span>البند</span><span>سعر العميل</span><span>من العرض</span></div>' +
+      top.slice(0, 8).map(offerRow).join('') +
+      (top.length > 8 ? '<details><summary class="rp-row" style="grid-template-columns:1fr"><span class="rp-cat rp-mu">باقي البنود (' + (top.length - 8) + ')</span></summary>' + top.slice(8).map(offerRow).join('') + '</details>' : '') +
+      '</div>';
+  }
+  html += '<div class="rp-card"><div class="rp-st"><h2>تنبيهات</h2><span class="rp-mu">' + d.alerts.length + '</span></div>' +
+    (d.alerts.length ? d.alerts.map(function(a) { return '<div class="rp-al"><span class="rp-dot" style="background:' + (a.level === 'r' ? '#ef4444' : '#eab308') + '"></span><div><div>' + e(a.text) + '</div><div class="rp-mu">' + e(a.sub) + '</div></div></div>'; }).join('') : '<div class="rp-mu">لا توجد تنبيهات.</div>') +
+    '</div>';
+  html += '<div class="rp-mu" style="margin-top:12px">تكلفة الموردين المتوقعة = الأكبر من ميزانيتهم والمتعاقد عليه (موقع وغير موقع). باقي التكاليف (' + e(m(d.otherCosts)) + ') محسوبة كما في العرض المالي. المدفوع بدون ضريبة.</div></div>';
+  return html;
+}
+
+// حاسبة «لو وافقنا على طلب إضافي»: تُحسب في المتصفح من أرقام الصفحة، ولا تُحفظ في أي مكان.
+function rpWhatIfHtml_(d) {
+  const plannedPct = d.revenue ? d.plannedMargin / d.revenue * 100 : 0;
+  const js = "var b=this,d=b.dataset,R=+d.r,F=+d.fm,P=+d.pp,T=+d.t,q=function(s){return b.querySelector(s)};" +
+    "var n=function(v){return Math.max(0,+String(v||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/[^0-9.]/g,'')||0)};" +
+    "var p=n(q('[name=rpwp]').value),c=n(q('[name=rpwc]').value),o=q('.rp-wi-res');" +
+    "var M=function(v){var a=Math.abs(v),s=v<0?'− ':'';return a>=1e6?s+(a/1e6).toFixed(2)+' م':a>=1e3?s+Math.round(a/1e3)+' ألف':s+Math.round(a)};" +
+    "if(!p&&!c){o.hidden=true;return}o.hidden=false;" +
+    "var nm=F+p-c,np=(R+p)?nm/(R+p)*100:0,gap=P-np,cp=R?F/R:0,mn=cp<1?c/(1-cp):0;" +
+    "q('[data-o=nm]').textContent=M(nm);q('[data-o=np]').textContent=np.toFixed(1)+'% من العقد بعد الطلب';" +
+    "var im=q('[data-o=im]');im.textContent=(p-c>0?'+ ':'')+M(p-c);im.style.color=p-c<0?'#fca5a5':'#86efac';" +
+    "q('[data-o=ow]').textContent=p?((p-c)/p*100).toFixed(1)+'%':'—';" +
+    "q('[data-o=mn]').textContent=M(Math.ceil(mn/1000)*1000);" +
+    "var st=q('[data-o=st]'),bad=gap>T;st.className='rp-wi-st '+(bad?'bad':'ok');" +
+    "var g0=R?P-F/R*100:0;st.textContent='انخفاض الهامش: الحالي '+g0.toFixed(1)+' نقطة ← بعد الطلب '+gap.toFixed(1)+' نقطة ('+(bad?'فوق':'ضمن')+' حد '+T+'%)'+(gap<g0-0.05?' · الطلب يحسّن الهامش.':gap>g0+0.05?' · الطلب يزيد الانخفاض.':'')+(p&&p<mn?' · السعر أقل من الحد الأدنى المقترح.':'');";
+  return '<div class="rp-card rp-sec" data-r="' + d.revenue + '" data-fm="' + d.forecastMargin + '" data-pp="' + plannedPct + '" data-t="' + d.threshold + '" oninput="' + rpEsc_(js) + '">' +
+    '<div class="rp-st"><h2>لو وافقنا على طلب إضافي من العميل</h2><span class="rp-mu">للتقدير فقط · لا يُحفظ</span></div>' +
+    '<div class="rp-wi-in">' +
+    '<label>السعر اللي بيدفعه العميل للطلب (ريال)<input name="rpwp" inputmode="numeric" placeholder="مثال: 450000" autocomplete="off"></label>' +
+    '<label>التكلفة المتوقعة علينا (ريال)<input name="rpwc" inputmode="numeric" placeholder="مثال: 380000" autocomplete="off"></label>' +
+    '</div>' +
+    '<div class="rp-wi-res" hidden><div class="rp-wi-out">' +
+    '<div><span class="rp-mu">الهامش المتوقع بعد الطلب</span><b data-o="nm"></b><span class="rp-mu" data-o="np"></span></div>' +
+    '<div><span class="rp-mu">أثر الطلب على الهامش</span><b data-o="im"></b><span class="rp-mu">الربح أو الخسارة من الطلب نفسه</span></div>' +
+    '<div><span class="rp-mu">هامش الطلب نفسه</span><b data-o="ow" style="color:#c4b5fd"></b><span class="rp-mu">من سعر الطلب</span></div>' +
+    '<div><span class="rp-mu">أقل سعر مقترح</span><b data-o="mn" style="color:#93c5fd"></b><span class="rp-mu">يحافظ على نسبة الهامش الحالية</span></div>' +
+    '</div><div data-o="st" class="rp-wi-st"></div></div></div>';
+}
+
+// يُستدعى من الداشبورد بعد الدخول. من ليس في القائمة يحصل على enabled:false فقط، بدون أي نص.
+function rpBootstrap_(session) {
+  const ss = rpSpreadsheet_();
+  const role = rpAccessRole_(ss, session);
+  if (!role) return { enabled: false };
+  const pages = [];
+  try { pages.push({ id: 'resourcePlanning2', label: RP2_LABEL, html: rp2RenderHtml_(rp2Compute_(ss), role) }); }
+  catch (err) { Logger.log('[rp2] ' + err); }
+  return { enabled: true, label: 'مركز التخطيط الداخلي', html: rpRenderHtml_(rpCompute_(ss), role), pages: pages };
+}
+
+// شغّليها من محرر Apps Script بعد حفظ RP_SPREADSHEET_ID في Script Properties.
+// تنشئ التبويبات الناقصة وعناوينها، وتضيف أي إعداد ناقص. لا تحذف ولا تغيّر شيئًا موجودًا.
+function setupResourcePlanning() {
+  const ss = rpSpreadsheet_();
+  if (!ss) throw new Error('احفظي رقم الشيت أولًا في Script Properties باسم ' + RP_SPREADSHEET_PROPERTY);
+  Object.keys(RP_TABS).forEach(function(k) {
+    const tab = RP_TABS[k];
+    const sh = ss.getSheetByName(tab.name) || ss.insertSheet(tab.name);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, tab.headers.length).setValues([tab.headers]).setFontWeight('bold').setBackground('#ede9fe');
+      sh.setFrozenRows(1);
+      sh.setRightToLeft(true);
+    }
+  });
+  const settings = ss.getSheetByName(RP_TABS.settings.name);
+  const have = {};
+  rpTable_(ss, RP_TABS.settings, ['الإعداد', 'القيمة']).forEach(function(r) { have[String(r.get('الإعداد') || '').trim()] = true; });
+  if (have['حد تآكل الهامش %']) have['حد انخفاض الهامش %'] = true;
+  const missing = RP_DEFAULT_SETTINGS.filter(function(row) { return !have[row[0]]; });
+  if (missing.length) settings.getRange(settings.getLastRow() + 1, 1, missing.length, 2).setValues(missing);
+  Logger.log('تم تجهيز الشيت. الصقي العرض المالي في «' + RP_TABS.offer.name + '» وجدول التوريد في «' + RP_TABS.suppliers.name + '» وجدول البنود في «' + RP_TABS.scope.name + '».');
+}
+
+// ===== مركز داخلي ٢: بنود الكراسة والإضافي =====
+// تبويب «بنود الكراسة» في نفس الشيت المالي: يُلصق جدول البنود كما هو.
+// البنود اللي بعد أول صف فاضي بين البنود، أو ملاحظتها «غير مذكور في الكراسة»، تُعد خارج الكراسة.
+// نفس صلاحيات «مركز التخطيط الداخلي» (تبويب صلاحيات الدخول).
+const RP2_LABEL = 'مركز داخلي ٢';
+
+function rp2Pick_(r, re) {
+  const v = r.find(re).filter(function(x) { return String(x == null ? '' : x).trim() !== ''; })[0];
+  return v == null ? '' : String(v).trim();
+}
+
+function rp2Status_(status, notes) {
+  const s = String(status || '').trim(), n = String(notes || '').trim();
+  if (/ملغ/.test(s) || /^ملغ/.test(n)) return { k: 'no', t: 'ملغي' };
+  if (!s) return { k: '', t: '—' };
+  if (/^تم/.test(s)) return { k: 'ok', t: s };
+  if (/تعميد|اعتماد|تحديد|انتظار/.test(s)) return { k: 'wt', t: s };
+  if (/تنفيذ/.test(s)) return { k: 'go', t: s };
+  return { k: 'go', t: s };
+}
+
+function rp2Claim_(v) {
+  const s = String(v || '').trim();
+  if (/^نعم/.test(s)) return { k: 'yes', t: 'يُطالب به' };
+  if (/^لا/.test(s)) return { k: 'no', t: 'لا يُطالب به' };
+  if (/نقاش/.test(s)) return { k: 'talk', t: 'يحتاج نقاش' };
+  return { k: '', t: 'غير محدد' };
+}
+
+function rp2Compute_(ss) {
+  const rows = rpTable_(ss, RP_TABS.scope, ['بند جدول الكميات', 'الملاحظات']);
+  const items = [];
+  let started = false, out = false, n = 0;
+  rows.forEach(function(r) {
+    const name = String(r.get('بند جدول الكميات') || '').trim();
+    if (!name) { if (started) out = true; return; }
+    started = true; n++;
+    const notes = rp2Pick_(r, /^الملاحظات/);
+    const extra = rp2Pick_(r, /^ال[اأإ]ضاف[يى]$/);
+    const price = rpNum_(rp2Pick_(r, /^قيمةال[اأإ]ضاف[يى]/));
+    const isOut = out || /غيرمذكور/.test(rpNorm_(notes));
+    const st = rp2Status_(rp2Pick_(r, /^المتبق[يى]/), notes);
+    const hasExtra = isOut || (!!extra && !/^[-—–]+$/.test(extra)) || price > 0;
+    items.push({ no: String(r.get('#') || '').trim() || String(n), name: name, qty: rp2Pick_(r, /^الكمي[هة]/),
+      details: rp2Pick_(r, /^تفاصيل/), extra: extra, total: rp2Pick_(r, /^ال[اأإ]جمال[يى]$/), notes: notes,
+      price: price, out: isOut, hasExtra: hasExtra, st: st,
+      source: rp2Pick_(r, /^مصدرالطلب/), ref: rp2Pick_(r, /^المرجع/), claim: rp2Claim_(rp2Pick_(r, /^ي[ُ]?طالب/)) });
+  });
+  const inScope = items.filter(function(i) { return !i.out; });
+  const extras = items.filter(function(i) { return i.hasExtra; });
+  const noRef = function(i) { return i.claim.k !== 'no' && (!i.ref || /^شفه/.test(i.ref)); };
+  return { items: items, scopeCount: inScope.length,
+    extraCount: inScope.filter(function(i) { return i.hasExtra; }).length,
+    outCount: items.length - inScope.length,
+    waitCount: items.filter(function(i) { return i.st.k === 'wt'; }).length,
+    priceTotal: items.reduce(function(a, i) { return a + i.price; }, 0),
+    extrasTotal: extras.length,
+    filled: extras.filter(function(i) { return i.source && i.claim.k; }).length,
+    claimCount: extras.filter(function(i) { return i.claim.k === 'yes'; }).length,
+    talkCount: extras.filter(function(i) { return i.claim.k === 'talk'; }).length,
+    noRefCount: extras.filter(noRef).length,
+    noRef: noRef };
+}
+
+function rp2RenderHtml_(d, role) {
+  const e = rpEsc_, P = '#resourcePlanning2 ';
+  const now = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy/MM/dd HH:mm');
+  const css = '<style>' +
+    P + '.rp{direction:rtl;color:#e6e4f5;font-size:13px}' +
+    P + '.rp-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap}' +
+    P + '.rp-hd h1{margin:0 0 4px;font-size:24px}' + P + '.rp-mu{color:#8f8cb0;font-size:12px}' +
+    P + '.rp-btn{border:1px solid rgba(167,139,250,.4);background:rgba(124,92,255,.14);color:#e4dcff;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}' +
+    P + '.rp-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}' +
+    P + '.rp-card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px 16px}' +
+    P + '.rp-kp b{display:block;font-size:26px;font-weight:800;margin:4px 0}' +
+    P + '.rp-f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}' +
+    P + '.rp-f button{border:1px solid rgba(167,139,250,.3);background:transparent;color:#c9c6e6;border-radius:999px;padding:5px 14px;font:inherit;font-size:12px;cursor:pointer}' +
+    P + '.rp-f button.on{background:rgba(124,92,255,.22);color:#f1efff;border-color:rgba(167,139,250,.6)}' +
+    P + '.rp-row{display:grid;grid-template-columns:42px minmax(0,1.8fr) minmax(0,1.4fr) 110px 130px minmax(0,1.6fr);gap:10px;align-items:start;padding:10px}' +
+    P + '.rp-th{color:#8f8cb0;font-size:11.5px;border-bottom:1px solid rgba(167,139,250,.22)}' +
+    P + 'details,' + P + '.rp-it{border-bottom:1px solid rgba(255,255,255,.06)}' +
+    P + 'summary{list-style:none;cursor:pointer;border-radius:10px}' + P + 'summary::-webkit-details-marker{display:none}' +
+    P + 'summary:hover{background:rgba(124,92,255,.08)}' +
+    P + 'summary .rp-nm::after{content:" ‹";color:#8f8cb0}' + P + 'details[open] summary .rp-nm::after{content:" ⌄"}' +
+    P + '.rp-q{display:block;color:#8f8cb0;font-size:11.5px;margin-top:3px}' +
+    P + '.rp-x{color:#c4b5fd;font-weight:700}' +
+    P + '.rp-dt{margin:0 52px 12px 10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);color:#c9c6e6;font-size:12px;line-height:1.8;white-space:pre-line}' +
+    P + '.rp-b{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid}' +
+    P + '.rp-b.ok{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.35)}' +
+    P + '.rp-b.go{background:rgba(59,130,246,.14);color:#93c5fd;border-color:rgba(59,130,246,.35)}' +
+    P + '.rp-b.wt{background:rgba(234,179,8,.14);color:#fde68a;border-color:rgba(234,179,8,.35)}' +
+    P + '.rp-b.no{background:rgba(239,68,68,.14);color:#fca5a5;border-color:rgba(239,68,68,.35)}' +
+    P + '.rp-b.na{color:#8f8cb0;border-color:rgba(255,255,255,.12)}' +
+    P + '.rp-sh{margin:18px 0 4px;font-size:15px;font-weight:800}' +
+    P + '.rp-src{display:block;margin-top:4px;font-size:11.5px;color:#a9a6c9;font-weight:400}' +
+    P + '.rp-src.miss{color:#fca5a5}' +
+    P + '.rp-b.yes{background:rgba(124,92,255,.18);color:#d8ccff;border-color:rgba(167,139,250,.5)}' +
+    P + '.rp-b.talk{background:rgba(234,179,8,.10);color:#fde68a;border-color:rgba(234,179,8,.3);border-style:dashed}' +
+    P + '.rp-stk{display:flex;flex-direction:column;gap:5px;align-items:flex-start}' +
+    P + '.rp-prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:8px}' + P + '.rp-prog i{display:block;height:100%;background:#7c5cff}' +
+    '@media(max-width:1100px){' + P + '.rp-tbl{overflow-x:auto}' + P + '.rp-tbl>div{min-width:900px}}' +
+    ':root[data-theme="light"] ' + P + '.rp{color:#160F40}:root[data-theme="light"] ' + P + '.rp-card{background:#fff;border-color:#e6e2f5}' +
+    '</style>';
+  let html = css + '<div class="rp">' +
+    '<div class="rp-hd"><div><h1>' + e(RP2_LABEL) + '</h1><div class="rp-mu">بنود الكراسة وما أضافته ميادين · ' + d.items.length + ' بند</div></div>' +
+    '<div style="display:flex;gap:10px;align-items:center"><span class="rp-mu">آخر تحديث: ' + e(now) + ' · دخولك: ' + e(role) + '</span><button type="button" class="rp-btn" onclick="loadResourcePlanning(true)">تحديث</button></div></div>';
+  if (!d.items.length) {
+    return html + '<div class="rp-card">ما فيه بيانات بعد. الصقي جدول البنود في تبويب «' + e(RP_TABS.scope.name) + '» في الشيت.</div></div>';
+  }
+  const kpi = function(label, value, color, sub) { return '<div class="rp-card"><span class="rp-mu">' + e(label) + '</span><b style="color:' + color + '">' + e(value) + '</b><span class="rp-mu">' + e(sub) + '</span></div>'; };
+  html += '<div class="rp-kp">' +
+    kpi('بنود الكراسة', d.scopeCount, '#e6e4f5', 'بند في النطاق') +
+    kpi('بنود فيها إضافة', d.extraCount, '#c4b5fd', 'من بنود الكراسة') +
+    kpi('بنود خارج الكراسة', d.outCount, '#c4b5fd', 'بند إضافي كامل') +
+    kpi('بانتظار تعميد أو اعتماد', d.waitCount, '#fde68a', 'بند') +
+    (d.priceTotal > 0 ? kpi('قيمة الإضافي', rpMoney_(d.priceTotal), '#86efac', 'ريال · من عمود قيمة الإضافي') : '') +
+    '</div>';
+  const pct = d.extrasTotal ? Math.round(d.filled / d.extrasTotal * 100) : 0;
+  html += '<div class="rp-kp">' +
+    '<div class="rp-card"><span class="rp-mu">تعبئة بيانات المطالبة</span><b style="color:#c4b5fd">' + d.filled + ' / ' + d.extrasTotal + '</b><span class="rp-mu">بند معبّى فيه المصدر و«يُطالب به؟»</span><div class="rp-prog"><i style="width:' + pct + '%"></i></div></div>' +
+    kpi('يُطالب به', d.claimCount, '#d8ccff', 'بند جاهز للمطالبة') +
+    kpi('يحتاج نقاش', d.talkCount, '#fde68a', 'بند') +
+    kpi('بدون مرجع مكتوب', d.noRefCount, '#fca5a5', 'بند إضافي ما له إيميل أو محضر') +
+    '</div>';
+  const filt = "var p=this.closest('.rp');p.querySelectorAll('.rp-f button').forEach(function(x){x.classList.toggle('on',x===this)},this);" +
+    "var k=this.getAttribute('data-k');p.querySelectorAll('[data-t]').forEach(function(r){r.style.display=(k==='all'||(' '+r.getAttribute('data-t')+' ').indexOf(' '+k+' ')>-1)?'':'none'})";
+  html += '<div class="rp-card"><div class="rp-f">' +
+    [['all', 'الكل'], ['x', 'فيها إضافة'], ['out', 'خارج الكراسة'], ['cl', 'يُطالب به'], ['talk', 'يحتاج نقاش'], ['nr', 'بدون مرجع'], ['wt', 'بانتظار تعميد'], ['no', 'ملغي']].map(function(f, i) {
+      return '<button type="button" data-k="' + f[0] + '"' + (i ? '' : ' class="on"') + ' onclick="' + e(filt) + '">' + e(f[1]) + '</button>';
+    }).join('') + '</div><div class="rp-tbl"><div>' +
+    '<div class="rp-row rp-th"><span>#</span><span>البند والكمية</span><span>الإضافي من ميادين</span><span>الإجمالي</span><span>الحالة</span><span>الملاحظات</span></div>';
+  let outShown = false;
+  d.items.forEach(function(i) {
+    if (i.out && !outShown) { outShown = true; html += '<div class="rp-sh" data-t="out x">بنود خارج الكراسة</div>'; }
+    const tags = [i.hasExtra ? 'x' : '', i.out ? 'out' : '', i.st.k, i.hasExtra && i.claim.k === 'yes' ? 'cl' : '',
+      i.hasExtra && i.claim.k === 'talk' ? 'talk' : '', i.hasExtra && d.noRef(i) ? 'nr' : ''].filter(String).join(' ');
+    const src = !i.hasExtra ? '' : (i.source || i.ref)
+      ? '<span class="rp-src' + (d.noRef(i) ? ' miss' : '') + '">' + e([i.source || 'المصدر غير محدد', i.ref || 'بدون مرجع'].join(' · ')) + '</span>'
+      : '<span class="rp-src miss">المصدر والمرجع غير معبّأين</span>';
+    const extra = i.extra || (i.out ? 'بند كامل' : '—');
+    const row = '<div class="rp-row"><span class="rp-mu">' + e(i.no) + '</span>' +
+      '<span><span class="rp-nm">' + e(i.name) + '</span>' + (i.qty ? '<span class="rp-q">' + e(i.qty) + '</span>' : '') + '</span>' +
+      '<span class="' + (i.hasExtra ? 'rp-x' : 'rp-mu') + '">' + e(extra) + (i.price > 0 ? '<span class="rp-q">' + e(rpMoney_(i.price)) + ' ريال</span>' : '') + src + '</span>' +
+      '<span>' + e(i.total || '—') + '</span>' +
+      '<span class="rp-stk"><span class="rp-b ' + (i.st.k || 'na') + '">' + e(i.st.t) + '</span>' +
+      (i.hasExtra ? '<span class="rp-b ' + (i.claim.k === 'no' ? 'na' : (i.claim.k || 'na')) + '">' + e(i.claim.t) + '</span>' : '') + '</span>' +
+      '<span class="rp-mu" style="color:#c9c6e6">' + e(i.notes) + '</span></div>';
+    html += i.details
+      ? '<details data-t="' + tags + '"><summary>' + row + '</summary><div class="rp-dt">' + e(i.details) + '</div></details>'
+      : '<div class="rp-it" data-t="' + tags + '">' + row + '</div>';
+  });
+  return html + '</div></div></div><div class="rp-mu" style="margin-top:12px">اضغطي على البند يطلع تفصيله من الكراسة. «بدون مرجع» يعني ما فيه إيميل أو محضر مكتوب، أو المرجع «شفهي». البنود بعد أول صف فاضي في الجدول، أو اللي ملاحظتها «غير مذكور في الكراسة»، تُحسب خارج الكراسة.</div></div>';
+}
+
+// ===== إيميل اعتماد الأمانة =====
+// عند «اعتماد» الأمانة لملفات مهمة يُرسل إيميل واحد فورًا:
+//   إلى: من اعتمد (من عمود email في حسابه بشيت المستخدمين)
+//   نسخة CC: كل مستخدم عليه notify_amanah_approvals = TRUE وله email
+// «غير معتمد» لا يُرسل عنه شيء. فشل الإرسال لا يلغي الاعتماد.
+// وضع التجربة: إذا وُجدت Script Property باسم AMANAH_EMAIL_TEST_TO يذهب الإيميل لهذا العنوان فقط.
+// الشعار: Script Property اختيارية MAYADEEN_LOGO_URL، وإلا يُستخدم شعار الداشبورد المنشور.
+const AMANAH_EMAIL_TEST_PROPERTY = 'AMANAH_EMAIL_TEST_TO';
+const AMANAH_EMAIL_SENDER_NAME = 'ميادين | مركز قيادة مشروع حدائق الملك عبدالله';
+const AMANAH_EMAIL_DEFAULT_LOGO = 'https://mayadeen-x049.onrender.com/assets/mayadeen-logo-20261124.png';
+
+function amanahMailEsc_(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+function amanahMailDate_(d) {
+  const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const tz = 'Asia/Riyadh';
+  const dow = Number(Utilities.formatDate(d, tz, 'u')) % 7;
+  const h = Number(Utilities.formatDate(d, tz, 'H'));
+  const date = Number(Utilities.formatDate(d, tz, 'd')) + ' ' + months[Number(Utilities.formatDate(d, tz, 'M')) - 1] + ' ' + Utilities.formatDate(d, tz, 'yyyy') + 'م';
+  return { day: days[dow], date: date, time: ((h % 12) || 12) + ':' + Utilities.formatDate(d, tz, 'mm') + ' ' + (h < 12 ? 'ص' : 'م') };
+}
+
+// التاريخ الهجري (أم القرى). إذا لم يدعمه الخادم يُترك فارغًا ويُكتفى بالميلادي.
+function amanahMailRef_(code) {
+  const digits = String(code || '').replace(/\D/g, '');
+  return 'KAG-APR-' + (digits ? ('0000' + digits).slice(-Math.max(4, digits.length)) : String(code || '').toUpperCase());
+}
+
+function amanahMailHtml_(job, when, testNote) {
+  const e = amanahMailEsc_;
+  const logo = String(PropertiesService.getScriptProperties().getProperty('MAYADEEN_LOGO_URL') || AMANAH_EMAIL_DEFAULT_LOGO);
+  const cell = 'padding:8px 10px;border-bottom:1px solid #efedf7;font-size:13px';
+  const row = function(label, value) { return '<tr><td style="' + cell + ';color:#6a6880;width:120px;background:#faf9fe">' + e(label) + '</td><td style="' + cell + '">' + value + '</td></tr>'; };
+  const name = String(job.approverName || '').trim();
+  const testBox = testNote ? '<div style="max-width:560px;margin:0 auto 10px;background:#fff7e0;border:1px solid #f3d27a;border-radius:10px;padding:8px 12px;color:#7a5600;font-size:12px;line-height:1.7">نسخة تجريبية · في التشغيل الفعلي:<br>' + testNote + '</div>' : '';
+  return '<div dir="rtl" style="background:#f6f5fb;padding:20px 12px;font-family:Tahoma,Arial,sans-serif">' + testBox +
+    '<table role="presentation" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;margin:0 auto;background:#ffffff;border:1px solid #e7e4f3;border-radius:14px;border-collapse:separate;overflow:hidden;color:#1b1640;line-height:1.8">' +
+    '<tr><td style="padding:18px 22px;border-bottom:3px solid #5b53c9"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    '<td style="text-align:right"><img src="' + e(logo) + '" alt="ميادين" width="120" style="display:block;width:120px;height:auto;border:0"></td>' +
+    '<td style="text-align:left;color:#6a6880;font-size:11px;line-height:1.6">مشروع حدائق الملك عبدالله<br>مركز قيادة المشروع</td></tr></table></td></tr>' +
+    '<tr><td style="padding:22px;font-size:13.5px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #efedf7;margin-bottom:14px"><tr>' +
+    '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px">الرقم المرجعي: ' + e(amanahMailRef_(job.code)) + '</td>' +
+    '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px;text-align:left">' + e(when.date) + '</td></tr></table>' +
+    '<p style="margin:0">' + (name ? 'سعادة الأستاذ/ ' + e(name) + ' المحترم،' : 'السادة الكرام،') + '</p>' +
+    '<p style="margin:2px 0 0">تحية طيبة وبعد،</p>' +
+    '<p style="margin:10px 0 0">نفيدكم بأنه تم تسجيل اعتمادكم لملفات المهمة الموضحة أدناه، شاكرين لكم تعاونكم.</p>' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:14px 0">' +
+    row('المهمة', '<b>' + e(job.code) + '</b> · ' + e(job.taskName || '—')) +
+    row('تاريخ الاعتماد', e(when.day + ' ' + when.date + ' · ' + when.time)) +
+    row('الحالة', '<span style="display:inline-block;background:#e8f7ee;color:#157a3e;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:bold">معتمد</span>') +
+    '</table>' +
+    '<p style="margin:16px 0 0">مع خالص التحية،<br><b>إدارة المشروع</b><br><span style="color:#6a6880">شركة ميادين لتنظيم وتشغيل الفعاليات</span></p>' +
+    '</td></tr>' +
+    '<tr><td style="padding:12px 22px;background:#faf9fe;color:#8a87a3;font-size:11px;border-top:1px solid #efedf7">هذه رسالة آلية صادرة من نظام إدارة المشروع.</td></tr>' +
+    '</table></div>';
+}
+
+function amanahNotifyRecipients_(ss) {
+  const sheet = ensureRegisterSheet_(KAG_CONFIG.usersSheetName, getUserAccessHeaders_(), ss);
+  const seen = {};
+  return readSheetObjects_(sheet).rows.filter(function(u) {
+    const email = String(u.email || '').trim().toLowerCase();
+    if (!email || seen[email] || !parseBool_(u.notify_amanah_approvals)) return false;
+    if (/disabled|inactive|موقوف|معطل/i.test(String(u.status || ''))) return false;
+    seen[email] = true;
+    return true;
+  }).map(function(u) { return { email: String(u.email).trim(), name: String(u.display_name || u.username || '').trim() }; });
+}
+
+function amanahApproverEmail_(ss, session) {
+  const direct = String((session && session.email) || '').trim();
+  if (direct) return direct;
+  const sheet = ss.getSheetByName(KAG_CONFIG.usersSheetName);
+  if (!sheet || !session) return '';
+  const me = String(session.username || '').trim().toLowerCase();
+  const hit = readSheetObjects_(sheet).rows.filter(function(u) { return String(u.username || '').trim().toLowerCase() === me; })[0];
+  return hit ? String(hit.email || '').trim() : '';
+}
+
+// يرسل إيميل الاعتماد. لا يرمي أخطاء: فشل الإيميل لا يلغي الاعتماد.
+function sendAmanahApprovalEmails_(job) {
+  try {
+    const testTo = String(PropertiesService.getScriptProperties().getProperty(AMANAH_EMAIL_TEST_PROPERTY) || '').trim();
+    job.at = job.at || new Date();
+    const when = amanahMailDate_(job.at);
+    const approver = String(job.approverEmail || '').trim();
+    const cc = amanahNotifyRecipients_(job.ss).filter(function(r) { return r.email.toLowerCase() !== approver.toLowerCase(); });
+    // إذا لم يكن لحساب المعتمد إيميل، يذهب الإيميل للمدراء مباشرة حتى لا يضيع الإشعار.
+    const to = approver ? [approver] : cc.map(function(r) { return r.email; });
+    const ccList = approver ? cc.map(function(r) { return r.email; }) : [];
+    const subject = 'تأكيد تسجيل الاعتماد | ' + amanahMailRef_(job.code) + ' | ' + job.code + ' ' + (job.taskName || '');
+    const text = 'تم تسجيل اعتماد ملفات المهمة ' + job.code + ' ' + (job.taskName || '') + '\nتاريخ الاعتماد: ' + when.day + ' ' + when.date + ' · ' + when.time + '\nإدارة المشروع - شركة ميادين لتنظيم وتشغيل الفعاليات';
+    const e = amanahMailEsc_;
+    const note = testTo ? 'إلى: ' + e(approver ? (job.approverName || '') + ' (' + approver + ')' : 'لا يوجد إيميل لحساب المعتمد، فيذهب للمدراء') +
+      '<br>نسخة CC: ' + e(cc.length ? cc.map(function(r) { return r.name + ' (' + r.email + ')'; }).join('، ') : 'لا أحد بعد (لم يُضف أحد في notify_amanah_approvals)') : '';
+    const finalTo = testTo ? [testTo] : to;
+    if (!finalTo.length) { Logger.log('[amanah_mail] no recipients for ' + job.code); return; }
+    const opts = { to: finalTo.join(','), subject: (testTo ? '[تجربة] ' : '') + subject, htmlBody: amanahMailHtml_(job, when, note), body: text, name: AMANAH_EMAIL_SENDER_NAME };
+    if (!testTo && ccList.length) opts.cc = ccList.join(',');
+    MailApp.sendEmail(opts);
+  } catch (err) {
+    Logger.log('[amanah_mail] failed: ' + err);
+  }
+}
+
+// شغّليها من المحرر لتجربة شكل الإيميل بدون اعتماد حقيقي. تتطلب AMANAH_EMAIL_TEST_TO.
+function sendAmanahApprovalTestEmails() {
+  const testTo = String(PropertiesService.getScriptProperties().getProperty(AMANAH_EMAIL_TEST_PROPERTY) || '').trim();
+  if (!testTo) throw new Error('أضيفي Script Property باسم ' + AMANAH_EMAIL_TEST_PROPERTY + ' وقيمتها إيميلك أولًا.');
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  let code = 'p.34', taskName = 'اعداد خطة كبار الشخصيات والبروتوكول', path = 'المراسم';
+  try {
+    const row = getTaskRows_()[0];
+    if (row) { code = taskCodeKey_(getField_(row, WBS_FIELD_ALIASES.taskId)) || code; taskName = String(getField_(row, WBS_FIELD_ALIASES.taskName) || taskName); path = String(getField_(row, WBS_FIELD_ALIASES.mainPath) || path); }
+  } catch (err) { Logger.log('[amanah_mail] sample task fallback: ' + err); }
+  sendAmanahApprovalEmails_({ ss: ss, code: code, taskName: taskName, path: path, approverName: 'فيصل الفريدي', approverEmail: 'client@example.com', at: new Date() });
+  Logger.log('تم إرسال إيميل تجريبي إلى ' + testTo);
 }
 
 
