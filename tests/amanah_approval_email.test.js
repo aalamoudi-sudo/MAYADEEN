@@ -12,7 +12,7 @@ test('only an Amanah approval queues the email, and it is sent after the lock is
 });
 
 test('one email goes to the approver with the notify list in CC', () => {
-  assert.match(gs, /'can_approve_internal_files',\n\s+'notify_amanah_approvals'\n\s+\];/);
+  assert.match(gs, /'can_approve_internal_files',\n\s+'notify_amanah_approvals',\n\s+'title'\n\s+\];/);
   assert.match(fnBody('amanahNotifyRecipients_'), /parseBool_\(u\.notify_amanah_approvals\)/);
   const s = fnBody('sendAmanahApprovalEmails_');
   assert.match(s, /const to = approver \? \[approver\] : cc\.map/);
@@ -31,7 +31,7 @@ test('the email uses the formal template with the Mayadeen logo, reference numbe
   const h = fnBody('amanahMailHtml_');
   assert.match(h, /<img src="' \+ e\(logo\) \+ '" alt="ميادين"/);
   assert.match(h, /الرقم المرجعي: ' \+ e\(job\.ref \|\| '—'\)/);
-  assert.match(h, /'الأستاذ\/ ' \+ e\(name\)/);
+  assert.match(h, /\(name \? e\(amanahTitledName_\(job\.approverTitle, name\)\) : 'السادة الكرام،'\)/);
   assert.doesNotMatch(h, /سعادة/);
   assert.doesNotMatch(gs, /islamic-umalqura|amanahMailHijri_/);
   assert.match(gs, /شركة ميادين لتنظيم وتشغيل الفعاليات<\/span>/);
@@ -48,5 +48,14 @@ test('each approval gets the next sequential reference, saved with the approval'
   assert.equal(f([]), 'KAG-APR-0001');
   assert.equal(f([{ approval_ref: 'KAG-APR-0007' }, { approval_ref: '' }, { approval_ref: 'KAG-APR-0003' }]), 'KAG-APR-0008');
   assert.equal(f([{ approval_ref: 'KAG-APR-9999' }]), 'KAG-APR-10000');
+});
+
+test('the approver is addressed by the title in the users sheet, with no trailing comma', () => {
+  const f = new Function(fnBody('amanahTitledName_') + '; return amanahTitledName_;')();
+  assert.equal(f('', 'فيصل الفريدي'), 'الأستاذ/ فيصل الفريدي');
+  assert.equal(f('أنثى', 'أثير الثبيتي'), 'الأستاذة/ أثير الثبيتي');
+  assert.equal(f('الأستاذة', 'أثير الثبيتي'), 'الأستاذة/ أثير الثبيتي');
+  assert.equal(f('الدكتور/', 'سعد'), 'الدكتور/ سعد');
+  assert.match(fnBody('decideTaskFiles_'), /approverTitle: amanahApproverTitle_\(ss, session\)/);
 });
 
