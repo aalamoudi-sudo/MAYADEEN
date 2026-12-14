@@ -4759,7 +4759,7 @@ function amanahMailHtml_(job, when, testNote) {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #efedf7;margin-bottom:14px"><tr>' +
     '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px">الرقم المرجعي: ' + e(amanahMailRef_(job.code)) + '</td>' +
     '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px;text-align:left">' + e(when.date) + '</td></tr></table>' +
-    '<p style="margin:0">' + (name ? 'سعادة الأستاذ/ ' + e(name) + ' المحترم،' : 'السادة الكرام،') + '</p>' +
+    '<p style="margin:0">' + (name ? 'الأستاذ/ ' + e(name) + ' المحترم،' : 'السادة الكرام،') + '</p>' +
     '<p style="margin:2px 0 0">تحية طيبة وبعد،</p>' +
     '<p style="margin:10px 0 0">نفيدكم بأنه تم تسجيل اعتمادكم لملفات المهمة الموضحة أدناه، شاكرين لكم تعاونكم.</p>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:14px 0">' +
