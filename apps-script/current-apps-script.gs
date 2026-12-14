@@ -4733,8 +4733,8 @@ function amanahMailDate_(d) {
   const tz = 'Asia/Riyadh';
   const dow = Number(Utilities.formatDate(d, tz, 'u')) % 7;
   const h = Number(Utilities.formatDate(d, tz, 'H'));
-  const date = Number(Utilities.formatDate(d, tz, 'd')) + ' ' + months[Number(Utilities.formatDate(d, tz, 'M')) - 1] + ' ' + Utilities.formatDate(d, tz, 'yyyy') + 'م';
-  return { day: days[dow], date: date, time: ((h % 12) || 12) + ':' + Utilities.formatDate(d, tz, 'mm') + ' ' + (h < 12 ? 'ص' : 'م') };
+  const date = Number(Utilities.formatDate(d, tz, 'd')) + ' ' + months[Number(Utilities.formatDate(d, tz, 'M')) - 1] + ' ' + Utilities.formatDate(d, tz, 'yyyy');
+  return { day: days[dow], date: date, time: ((h % 12) || 12) + ':' + Utilities.formatDate(d, tz, 'mm') + ' ' + (h < 12 ? 'صباحًا' : 'مساءً') };
 }
 
 // التاريخ الهجري (أم القرى). إذا لم يدعمه الخادم يُترك فارغًا ويُكتفى بالميلادي.
