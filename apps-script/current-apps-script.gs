@@ -1771,7 +1771,8 @@ function getUserAccessHeaders_() {
     'hide_task_files',
     'is_client',
     'can_approve_internal_files',
-    'notify_amanah_approvals'
+    'notify_amanah_approvals',
+    'title'
   ];
 }
 
@@ -1808,7 +1809,8 @@ function ensureUserAccessSheet_(readContext, spreadsheet) {
       'FALSE',
       'FALSE',
       'FALSE',
-      'FALSE'
+      'FALSE',
+      ''
     ]);
   });
   return sheet;
@@ -2953,7 +2955,7 @@ function decideTaskFiles_(payload, session) {
     setTaskApprovalStatus_(approvalsSheet, code, nextStatus, reason, session, approval, ref ? { approval_ref: ref } : null);
     if (decision === 'approved') {
       mailJob = { ss: ss, code: code, ref: ref, taskName: String(getField_(wbsTask, WBS_FIELD_ALIASES.taskName) || ''), path: String(getField_(wbsTask, WBS_FIELD_ALIASES.mainPath) || ''),
-        approverName: session.display_name || session.username, approverEmail: amanahApproverEmail_(ss, session), at: new Date() };
+        approverName: session.display_name || session.username, approverTitle: amanahApproverTitle_(ss, session), approverEmail: amanahApproverEmail_(ss, session), at: new Date() };
     }
     appendAuditLog_({ action: 'task_file_decision', operation: decision === 'approved' ? 'اعتماد ملفات مهمة' : 'عدم اعتماد ملفات مهمة', updated_by: session.display_name || session.username, record: code, previous_value: current, new_value: nextStatus, notes: reason, status: 'success' }, ss);
     return { task_code: code, summary: taskFileSummaryItemForSession_(buildTaskFilesSummary_(ss)[code] || null, session) };
@@ -4769,7 +4771,7 @@ function amanahMailHtml_(job, when, testNote) {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #efedf7;margin-bottom:14px"><tr>' +
     '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px">الرقم المرجعي: ' + e(job.ref || '—') + '</td>' +
     '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px;text-align:left">' + e(when.date) + '</td></tr></table>' +
-    '<p style="margin:0">' + (name ? 'الأستاذ/ ' + e(name) + '،' : 'السادة الكرام،') + '</p>' +
+    '<p style="margin:0">' + (name ? e(amanahTitledName_(job.approverTitle, name)) : 'السادة الكرام،') + '</p>' +
     '<p style="margin:2px 0 0">تحية طيبة،</p>' +
     '<p style="margin:10px 0 0">نفيدكم بأنه تم تسجيل اعتمادكم لملفات المهمة الموضحة أدناه، شاكرين لكم تعاونكم.</p>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:14px 0">' +
@@ -4793,6 +4795,23 @@ function amanahNotifyRecipients_(ss) {
     seen[email] = true;
     return true;
   }).map(function(u) { return { email: String(u.email).trim(), name: String(u.display_name || u.username || '').trim() }; });
+}
+
+// لقب المعتمد في الإيميل من عمود title بشيت المستخدمين: فاضي = «الأستاذ/»، «أنثى» = «الأستاذة/»، أو أي لقب يُكتب كما هو (مثل: الدكتور).
+function amanahTitledName_(title, name) {
+  const t = String(title || '').trim();
+  if (!name) return '';
+  if (!t) return 'الأستاذ/ ' + name;
+  if (/^(أنثى|انثى|female|f|أ)$/i.test(t)) return 'الأستاذة/ ' + name;
+  return t.replace(/\/+$/, '') + '/ ' + name;
+}
+
+function amanahApproverTitle_(ss, session) {
+  const sheet = ss.getSheetByName(KAG_CONFIG.usersSheetName);
+  if (!sheet || !session) return '';
+  const me = String(session.username || '').trim().toLowerCase();
+  const hit = readSheetObjects_(sheet).rows.filter(function(u) { return String(u.username || '').trim().toLowerCase() === me; })[0];
+  return hit ? String(hit.title || '').trim() : '';
 }
 
 function amanahApproverEmail_(ss, session) {
