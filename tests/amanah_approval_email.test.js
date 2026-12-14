@@ -30,10 +30,23 @@ test('test mode sends to one address only and a failed email never breaks the ap
 test('the email uses the formal template with the Mayadeen logo, reference number and Gregorian date only', () => {
   const h = fnBody('amanahMailHtml_');
   assert.match(h, /<img src="' \+ e\(logo\) \+ '" alt="ميادين"/);
-  assert.match(h, /الرقم المرجعي: ' \+ e\(amanahMailRef_\(job\.code\)\)/);
+  assert.match(h, /الرقم المرجعي: ' \+ e\(job\.ref \|\| '—'\)/);
   assert.match(h, /'الأستاذ\/ ' \+ e\(name\)/);
   assert.doesNotMatch(h, /سعادة/);
   assert.doesNotMatch(gs, /islamic-umalqura|amanahMailHijri_/);
   assert.match(gs, /شركة ميادين لتنظيم وتشغيل الفعاليات<\/span>/);
   assert.doesNotMatch(h, /لأي استفسار/);
 });
+
+test('each approval gets the next sequential reference, saved with the approval', () => {
+  assert.match(gs, /'updated_at', 'approval_ref'\];/);
+  const d = fnBody('decideTaskFiles_');
+  assert.match(d, /const ref = decision === 'approved' \? nextAmanahApprovalRef_\(approvalRows\) : '';/);
+  assert.match(d, /setTaskApprovalStatus_\(approvalsSheet, code, nextStatus, reason, session, approval, ref \? \{ approval_ref: ref \} : null\);/);
+  const body = fnBody('nextAmanahApprovalRef_');
+  const f = new Function('const AMANAH_APPROVAL_REF_PREFIX = "KAG-APR-"; ' + body + '; return nextAmanahApprovalRef_;')();
+  assert.equal(f([]), 'KAG-APR-0001');
+  assert.equal(f([{ approval_ref: 'KAG-APR-0007' }, { approval_ref: '' }, { approval_ref: 'KAG-APR-0003' }]), 'KAG-APR-0008');
+  assert.equal(f([{ approval_ref: 'KAG-APR-9999' }]), 'KAG-APR-10000');
+});
+
