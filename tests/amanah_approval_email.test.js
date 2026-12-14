@@ -31,9 +31,9 @@ test('the email uses the formal template with the Mayadeen logo, reference numbe
   const h = fnBody('amanahMailHtml_');
   assert.match(h, /<img src="' \+ e\(logo\) \+ '" alt="ميادين"/);
   assert.match(h, /الرقم المرجعي: ' \+ e\(amanahMailRef_\(job\.code\)\)/);
-  assert.match(h, /سعادة الأستاذ\/ /);
+  assert.match(h, /'الأستاذ\/ ' \+ e\(name\)/);
+  assert.doesNotMatch(h, /سعادة/);
   assert.doesNotMatch(gs, /islamic-umalqura|amanahMailHijri_/);
   assert.match(gs, /شركة ميادين لتنظيم وتشغيل الفعاليات<\/span>/);
   assert.doesNotMatch(h, /لأي استفسار/);
 });
-
