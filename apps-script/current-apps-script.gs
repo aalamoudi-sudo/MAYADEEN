@@ -2604,7 +2604,7 @@ function getTaskFileHeaders_() {
   return ['file_id', 'task_code', 'task_name', 'file_name', 'mime_type', 'size_bytes', 'drive_file_id', 'uploaded_by', 'uploaded_by_username', 'uploaded_at', 'is_deleted', 'deleted_by', 'deleted_at', 'link_url', 'pm_status', 'pm_decided_by', 'pm_decided_by_username', 'pm_decided_at'];
 }
 function getTaskFileApprovalHeaders_() {
-  return ['task_code', 'status', 'reason', 'decided_by', 'decided_by_username', 'decided_at', 'updated_at'];
+  return ['task_code', 'status', 'reason', 'decided_by', 'decided_by_username', 'decided_at', 'updated_at', 'approval_ref'];
 }
 
 // شغّليها مرة واحدة من محرر Apps Script: تمنح صلاحية Drive وتنشئ المجلد والشيتات.
@@ -2781,10 +2781,10 @@ function activeTaskFiles_(code, fileRows) {
   return (fileRows || []).filter(function(r) { return taskCodeKey_(r.task_code) === key && !parseBool_(r.is_deleted); });
 }
 
-function setTaskApprovalStatus_(sheet, code, status, reason, session, existing) {
+function setTaskApprovalStatus_(sheet, code, status, reason, session, existing, extra) {
   const headers = sheetHeaders_(sheet);
   const now = new Date();
-  const record = existing ? Object.assign({}, existing) : { task_code: taskCodeKey_(code) };
+  const record = Object.assign(existing ? Object.assign({}, existing) : { task_code: taskCodeKey_(code) }, extra || {});
   record.status = status;
   record.updated_at = now;
   if (session) {
@@ -2941,15 +2941,18 @@ function decideTaskFiles_(payload, session) {
     const filesSheet = ensureRegisterSheet_(TASK_FILES_SHEET, getTaskFileHeaders_(), ss);
     const files = activeTaskFiles_(code, readSheetObjects_(filesSheet).rows);
     const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
-    const approval = taskApprovalRecord_(code, readSheetObjects_(approvalsSheet).rows);
+    const approvalRows = readSheetObjects_(approvalsSheet).rows;
+    const approval = taskApprovalRecord_(code, approvalRows);
     const current = approval ? approval.status : '';
     const reviewable = isClientSession_(session) ? files.filter(function(f) { return effectivePmStatus_(f, current) === TASK_FILE_STATUS.approved; }) : files;
     if (!reviewable.length) throw new Error('لا توجد ملفات مرفوعة لهذه المهمة.');
     if (current === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ الاعتماد نهائي ولا يمكن تغييره.');
     const nextStatus = decision;
-    setTaskApprovalStatus_(approvalsSheet, code, nextStatus, reason, session, approval);
+    // رقم مرجعي تسلسلي لكل اعتماد (KAG-APR-0001، 0002…) يُحفظ في عمود approval_ref.
+    const ref = decision === 'approved' ? nextAmanahApprovalRef_(approvalRows) : '';
+    setTaskApprovalStatus_(approvalsSheet, code, nextStatus, reason, session, approval, ref ? { approval_ref: ref } : null);
     if (decision === 'approved') {
-      mailJob = { ss: ss, code: code, taskName: String(getField_(wbsTask, WBS_FIELD_ALIASES.taskName) || ''), path: String(getField_(wbsTask, WBS_FIELD_ALIASES.mainPath) || ''),
+      mailJob = { ss: ss, code: code, ref: ref, taskName: String(getField_(wbsTask, WBS_FIELD_ALIASES.taskName) || ''), path: String(getField_(wbsTask, WBS_FIELD_ALIASES.mainPath) || ''),
         approverName: session.display_name || session.username, approverEmail: amanahApproverEmail_(ss, session), at: new Date() };
     }
     appendAuditLog_({ action: 'task_file_decision', operation: decision === 'approved' ? 'اعتماد ملفات مهمة' : 'عدم اعتماد ملفات مهمة', updated_by: session.display_name || session.username, record: code, previous_value: current, new_value: nextStatus, notes: reason, status: 'success' }, ss);
@@ -4738,9 +4741,16 @@ function amanahMailDate_(d) {
 }
 
 // التاريخ الهجري (أم القرى). إذا لم يدعمه الخادم يُترك فارغًا ويُكتفى بالميلادي.
-function amanahMailRef_(code) {
-  const digits = String(code || '').replace(/\D/g, '');
-  return 'KAG-APR-' + (digits ? ('0000' + digits).slice(-Math.max(4, digits.length)) : String(code || '').toUpperCase());
+const AMANAH_APPROVAL_REF_PREFIX = 'KAG-APR-';
+
+// الرقم التالي = أكبر رقم مسجّل في عمود approval_ref + 1. يُستدعى داخل القفل فلا يتكرر.
+function nextAmanahApprovalRef_(approvalRows) {
+  let max = 0;
+  (approvalRows || []).forEach(function(r) {
+    const m = String(r.approval_ref || '').trim().match(/^KAG-APR-(\d+)$/i);
+    if (m) max = Math.max(max, Number(m[1]));
+  });
+  return AMANAH_APPROVAL_REF_PREFIX + ('0000' + (max + 1)).slice(-Math.max(4, String(max + 1).length));
 }
 
 function amanahMailHtml_(job, when, testNote) {
@@ -4757,10 +4767,10 @@ function amanahMailHtml_(job, when, testNote) {
     '<td style="text-align:left;color:#6a6880;font-size:11px;line-height:1.6">مشروع حدائق الملك عبدالله<br>مركز قيادة المشروع</td></tr></table></td></tr>' +
     '<tr><td style="padding:22px;font-size:13.5px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #efedf7;margin-bottom:14px"><tr>' +
-    '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px">الرقم المرجعي: ' + e(amanahMailRef_(job.code)) + '</td>' +
+    '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px">الرقم المرجعي: ' + e(job.ref || '—') + '</td>' +
     '<td style="color:#6a6880;font-size:11.5px;padding-bottom:10px;text-align:left">' + e(when.date) + '</td></tr></table>' +
-    '<p style="margin:0">' + (name ? 'الأستاذ/ ' + e(name) + ' المحترم،' : 'السادة الكرام،') + '</p>' +
-    '<p style="margin:2px 0 0">تحية طيبة وبعد،</p>' +
+    '<p style="margin:0">' + (name ? 'الأستاذ/ ' + e(name) + '،' : 'السادة الكرام،') + '</p>' +
+    '<p style="margin:2px 0 0">تحية طيبة،</p>' +
     '<p style="margin:10px 0 0">نفيدكم بأنه تم تسجيل اعتمادكم لملفات المهمة الموضحة أدناه، شاكرين لكم تعاونكم.</p>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:14px 0">' +
     row('المهمة', '<b>' + e(job.code) + '</b> · ' + e(job.taskName || '—')) +
@@ -4806,7 +4816,7 @@ function sendAmanahApprovalEmails_(job) {
     // إذا لم يكن لحساب المعتمد إيميل، يذهب الإيميل للمدراء مباشرة حتى لا يضيع الإشعار.
     const to = approver ? [approver] : cc.map(function(r) { return r.email; });
     const ccList = approver ? cc.map(function(r) { return r.email; }) : [];
-    const subject = 'تأكيد تسجيل الاعتماد | ' + amanahMailRef_(job.code) + ' | ' + job.code + ' ' + (job.taskName || '');
+    const subject = 'تأكيد تسجيل الاعتماد | ' + (job.ref ? job.ref + ' | ' : '') + job.code + ' ' + (job.taskName || '');
     const text = 'تم تسجيل اعتماد ملفات المهمة ' + job.code + ' ' + (job.taskName || '') + '\nتاريخ الاعتماد: ' + when.day + ' ' + when.date + ' · ' + when.time + '\nإدارة المشروع - شركة ميادين لتنظيم وتشغيل الفعاليات';
     const e = amanahMailEsc_;
     const note = testTo ? 'إلى: ' + e(approver ? (job.approverName || '') + ' (' + approver + ')' : 'لا يوجد إيميل لحساب المعتمد، فيذهب للمدراء') +
@@ -4831,7 +4841,9 @@ function sendAmanahApprovalTestEmails() {
     const row = getTaskRows_()[0];
     if (row) { code = taskCodeKey_(getField_(row, WBS_FIELD_ALIASES.taskId)) || code; taskName = String(getField_(row, WBS_FIELD_ALIASES.taskName) || taskName); path = String(getField_(row, WBS_FIELD_ALIASES.mainPath) || path); }
   } catch (err) { Logger.log('[amanah_mail] sample task fallback: ' + err); }
-  sendAmanahApprovalEmails_({ ss: ss, code: code, taskName: taskName, path: path, approverName: 'فيصل الفريدي', approverEmail: 'client@example.com', at: new Date() });
+  let ref = AMANAH_APPROVAL_REF_PREFIX + '0001';
+  try { ref = nextAmanahApprovalRef_(readSheetObjects_(ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss)).rows); } catch (err) { Logger.log('[amanah_mail] ref: ' + err); }
+  sendAmanahApprovalEmails_({ ss: ss, code: code, ref: ref, taskName: taskName, path: path, approverName: 'فيصل الفريدي', approverEmail: 'client@example.com', at: new Date() });
   Logger.log('تم إرسال إيميل تجريبي إلى ' + testTo);
 }
 
