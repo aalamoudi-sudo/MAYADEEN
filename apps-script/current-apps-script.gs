@@ -2618,8 +2618,18 @@ function setupTaskFiles() {
   Logger.log('مجلد ملفات المهام: ' + taskFilesFolder_().getUrl());
 }
 
+// أي حساب من الفريق (غير العميل) يرفع ملفات على أي مهمة بغض النظر عن مساره. حسابات العميل تبقى على مساراتها.
+function canUploadAnyTaskFile_(session) {
+  return hasFullAccess_(session) || !isClientSession_(session);
+}
+
+function requireTaskUploadAccess_(session, task, context) {
+  if (canUploadAnyTaskFile_(session)) return true;
+  return requireRecordPathAccess_(session, task, context);
+}
+
 function taskUploadCodesForSession_(session, rows) {
-  if (hasFullAccess_(session)) return '*';
+  if (canUploadAnyTaskFile_(session)) return '*';
   const codes = [];
   (rows || []).forEach(function(row) {
     try { if (sessionCanAccessRecord_(session, row, {})) codes.push(taskCodeKey_(getField_(row, WBS_FIELD_ALIASES.taskId))); } catch (ignored) {}
@@ -2802,7 +2812,7 @@ function setTaskApprovalStatus_(sheet, code, status, reason, session, existing, 
 function uploadTaskFile_(payload, session) {
   requireTaskFilesVisible_(session);
   const found = findWbsTaskByCode_(payload.task_code);
-  requireRecordPathAccess_(session, found.task, found.context);
+  requireTaskUploadAccess_(session, found.task, found.context);
   const fileName = String(payload.file_name || '').replace(/[\\\/:*?"<>|\u0000-\u001F]/g, ' ').trim().slice(0, 180);
   if (!fileName) throw new Error('اسم الملف مطلوب.');
   const ext = (fileName.split('.').pop() || '').toLowerCase();
@@ -2847,7 +2857,7 @@ const TASK_FILE_LINK_RE = /^https:\/\/(drive|docs)\.google\.com\/[^\s<>"']+$/i;
 function addTaskFileLink_(payload, session) {
   requireTaskFilesVisible_(session);
   const found = findWbsTaskByCode_(payload.task_code);
-  requireRecordPathAccess_(session, found.task, found.context);
+  requireTaskUploadAccess_(session, found.task, found.context);
   const url = String(payload.url || '').trim();
   if (!TASK_FILE_LINK_RE.test(url) || url.length > 1000) throw new Error('الرابط يجب أن يكون من Google Drive أو Google Docs.');
   let title = String(payload.title || '').replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, 180);
@@ -2891,7 +2901,9 @@ function deleteTaskFile_(payload, session) {
     const file = readSheetObjects_(filesSheet).rows.filter(function(r) { return r.file_id === fileId && !parseBool_(r.is_deleted); })[0];
     if (!file) throw new Error('الملف غير موجود.');
     const found = findWbsTaskByCode_(file.task_code);
-    requireRecordPathAccess_(session, found.task, found.context);
+    // صاحب الملف يحذف ملفه دائمًا؛ غيره يحتاج صلاحية على مسار المهمة.
+    const ownFile = String(file.uploaded_by_username || '').trim().toLowerCase() === String(session.username || '').trim().toLowerCase();
+    if (!ownFile) requireRecordPathAccess_(session, found.task, found.context);
     const approvalsSheet = ensureRegisterSheet_(TASK_FILE_APPROVALS_SHEET, getTaskFileApprovalHeaders_(), ss);
     const approval = taskApprovalRecord_(file.task_code, readSheetObjects_(approvalsSheet).rows);
     if (approval && approval.status === TASK_FILE_STATUS.approved) throw new Error('المهمة معتمدة؛ لا يمكن حذف ملفاتها.');
