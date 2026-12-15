@@ -12,9 +12,10 @@ test('task table shows attachments and Amanah approval after the Amanah note', (
   assert.match(html, /if\(taskDateFilter==='approval'\) data=dataBeforeDateFilter\.filter\(isTaskApprovalPending\);/);
 });
 
-test('uploads follow path write scope and are blocked after approval', () => {
+test('team uploads are open to any task, client uploads follow path scope, and all are blocked after approval', () => {
   const upload = fnBody('uploadTaskFile_');
-  assert.match(upload, /requireRecordPathAccess_\(session, found\.task, found\.context\)/);
+  assert.match(upload, /requireTaskUploadAccess_\(session, found\.task, found\.context\)/);
+  assert.match(fnBody('requireTaskUploadAccess_'), /return requireRecordPathAccess_\(session, task, context\);/);
   assert.match(upload, /approval\.status === TASK_FILE_STATUS\.approved\) throw/);
   assert.match(upload, /bytes\.length > TASK_FILE_MAX_BYTES/);
   assert.match(upload, /TASK_FILE_ALLOWED_EXTENSIONS\.indexOf\(ext\) === -1/);
